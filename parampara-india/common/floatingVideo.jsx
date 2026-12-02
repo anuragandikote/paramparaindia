@@ -8,7 +8,10 @@ export default function FloatingVideo() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-[9999] w-[180px] h-[320px] md:w-[200px] md:h-[360px] rounded-2xl overflow-hidden bg-black shadow-2xl">
+    <div
+      data-floating-video=""
+      className="fixed bottom-5 right-5 z-[9999] w-[180px] h-[320px] md:w-[200px] md:h-[360px] rounded-2xl overflow-hidden bg-black shadow-2xl"
+    >
       {/* Close Button */}
       <button
         onClick={() => setVisible(false)}
