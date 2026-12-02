@@ -284,23 +284,19 @@ export default function YearEndSaleHero({ onExpire }) {
               aria-hidden="true"
               className="pointer-events-none absolute -inset-8 -z-10 rounded-full bg-[radial-gradient(circle,rgba(255,110,30,0.42),transparent_68%)]"
             />
-            <div className="relative aspect-[5/4] overflow-hidden rounded-[1.6rem] ring-1 ring-white/15 sm:aspect-[16/10] lg:aspect-[4/5]">
+            <div className="relative aspect-square overflow-hidden rounded-[1.6rem] bg-[radial-gradient(circle_at_50%_62%,rgba(255,120,32,0.28),transparent_62%)] ring-1 ring-white/15">
               <Image
                 src="/images/banner/website-banner.webp"
                 alt="Parampara cast-iron smokeless wood gasifier stove with a high orange flame"
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 520px"
-                className="object-cover object-[40%_86%] lg:object-[48%_64%]"
+                className="object-contain"
               />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(16,6,10,0.28)_0%,transparent_28%,transparent_62%,rgba(16,6,10,0.35)_100%)]"
-              />
-              <figcaption className="absolute top-3 left-3 rounded-full border border-white/20 bg-black/50 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
-                Smokeless wood gasifier stove
-              </figcaption>
             </div>
+            <figcaption className="mt-2 text-center text-xs font-medium text-[#f6e4d4] lg:text-left">
+              Smokeless wood gasifier stove
+            </figcaption>
           </figure>
         </div>
 
@@ -317,7 +313,7 @@ export default function YearEndSaleHero({ onExpire }) {
         </div>
       </div>
 
-      <div aria-hidden="true" className="h-10 bg-linear-to-b from-[#10060a] to-white" />
+      <div aria-hidden="true" className="h-8 bg-[#10060a]" />
     </section>
   );
 }
