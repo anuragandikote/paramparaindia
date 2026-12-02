@@ -1,330 +1,496 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import SavingsCalculator from "@/components/home/savingsCalculator";
-import { getWhatsAppLink, productInterestMessage } from "@/common/getWhatsappLink";
+import Image from "next/image";
+import { FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
 import Breadcrumbs from "@/components/common/breadcrumbNavigator";
-import { trackProductView, trackCTAClick, trackWhatsappClick } from "@/lib/gtag";
-import { LPG_SAVINGS_CLAIM, PRIMARY_WHATSAPP_NUMBER, WARRANTY_AND_BLOWER_CARE } from "@/data/site";
-import React from "react";
+import SavingsCalculator from "@/components/home/savingsCalculator";
+import SaleProductCard from "@/components/home/saleProductCard";
+import { useYearEndSaleActive } from "@/components/home/useYearEndSale";
+import { getWhatsAppLink } from "@/common/getWhatsappLink";
+import { trackCTAClick, trackProductView, trackWhatsappClick } from "@/lib/gtag";
+import { formatInr, products } from "@/data/products";
+import {
+  CONTACT_EMAIL,
+  LPG_SAVINGS_CLAIM,
+  PHONES,
+  PRIMARY_WHATSAPP_NUMBER,
+  WARRANTY_AND_BLOWER_CARE,
+} from "@/data/site";
+import { getYearEndOffer, yearEndPercentOff, yearEndSavings } from "@/data/yearEndSale";
 
-export default function ProductDetailClient({ product }) {
-  const [isClient, setIsClient] = React.useState(false);
+const STEPS = [
+  {
+    title: "Load wood",
+    text: "Place sustainably sourced wood into the stove’s combustion chamber.",
+  },
+  {
+    title: "Gasification",
+    text: "Wood converts to combustible gas. The burn is smokeless: no smoke while you cook.",
+  },
+  {
+    title: "Efficient cooking",
+    text: "Cook meals quickly and uniformly while saving fuel costs and reducing LPG dependency.",
+  },
+  {
+    title: "Clean ash",
+    text: "Easy disposal of ash, leaving no residue or carbon deposits behind.",
+  },
+];
 
-  // YouTube Embed URL conversion for Shorts
-  const videoId = product?.ytShorts;
-  const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&loop=1&playlist=${videoId}`;
+function specsFor(product) {
+  const specs = [
+    { label: "Cooks for", value: product.capacityLabel },
+    { label: "Best for", value: product.suitableFor },
+    { label: "Technology", value: "Wood gasifier" },
+    { label: "Fuel", value: "Seasoned wood, briquettes, biomass" },
+  ];
+  if (/cast iron/i.test(product.description || "")) {
+    specs.push({ label: "Build", value: "Cast iron" });
+  }
+  if (/600–700°C/.test(product.description || "")) {
+    specs.push({ label: "Heat", value: "600–700°C" });
+  }
+  specs.push({ label: "Emissions", value: "Smokeless · no smoke" });
+  if (product.category?.length) {
+    specs.push({ label: "Kitchen", value: product.category.join(" · ") });
+  }
+  return specs;
+}
 
-  React.useEffect(() => {
-    setIsClient(true);
-    if (product) {
-      trackProductView(product, 'Product Detail Page');
+function faqsFor(product) {
+  return [
+    {
+      q: "What is a wood gasifier stove?",
+      a: "A wood gasifier stove turns wood into clean-burning gas. Parampara stoves are smokeless: no smoke while you cook.",
+    },
+    {
+      q: `How much can the ${product.model} save versus LPG?`,
+      a: `${LPG_SAVINGS_CLAIM} for most kitchens switching from LPG, depending on usage and fuel costs.`,
+    },
+    {
+      q: "What fuel can I use?",
+      a: "Seasoned wood, briquettes, and other biomass fuels work well. For best performance, use dry, low-moisture fuel.",
+    },
+    {
+      q: "Is a free demo available?",
+      a: "Yes. We provide installation guidance and a free demo across India. Share your location and kitchen size to book one.",
+    },
+    {
+      q: "What does the warranty cover?",
+      a: WARRANTY_AND_BLOWER_CARE,
+    },
+  ];
+}
+
+function demoMessage(model, onSale) {
+  const intro = `Hi Parampara India, I want to book a free demo of the ${model} smokeless wood gasifier stove.`;
+  if (!onSale) return intro;
+  return `${intro} I saw your Year-End Sale, valid till 31 December 2026.`;
+}
+
+function Reveal({ children, className = "", delay = 0 }) {
+  const ref = useRef(null);
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
     }
-  }, [product]);
-
-  const interestMessage = productInterestMessage(product.model ?? product.name);
-  const whatsappHref = getWhatsAppLink({ message: interestMessage });
-
-  const handleWhatsAppClick = () => {
-    trackWhatsappClick(PRIMARY_WHATSAPP_NUMBER, interestMessage, {
-      product_id: product.id,
-      product_name: product.name,
-      source: 'product_detail_page'
-    });
-  };
-
-  const scrollToCalculator = () => {
-    const calculatorElement = document.getElementById('savings-calculator');
-    if (calculatorElement) {
-      calculatorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  };
-
-  const handleViewAllProducts = () => {
-    trackCTAClick('view_all_products', '/products', {
-      source: 'product_detail_page'
-    });
-  };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShow(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.18 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <section className="bg-[#faf7f2] py-4 md:py-16">
-      <div className="container mx-auto px-4 md:px-8">
-        {/* Breadcrumbs */}
-        <Breadcrumbs
-          items={[
-            { label: "Home", href: "/" },
-            { label: "Products", href: "/products" },
-            { label: product.name, href: `/products/${product.id}` },
-          ]}
-        />
+    <div
+      ref={ref}
+      className={`${className} ${show ? "product-rise" : ""}`}
+      style={show ? { animationDelay: `${delay}ms` } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mt-8">
-          {/* Left side - Video */}
-          <div className="">
-            <div className="h-[70vh] md:h-20 lg:h-screen rounded-xl bg-black shadow-lg relative">
-              {isClient && product.ytShorts ? (
-                <iframe
-                  src={embedUrl}
-                  title={`${product.name} demonstration`}
-                  className="w-full h-full rounded-xl"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                ></iframe>
-              ) : (
-                <div className="w-full h-full rounded-xl bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center">
-                  <div className="text-center p-8">
-                    <div className="w-16 h-16 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                      </svg>
-                    </div>
-                    <h3 className="text-white text-xl font-semibold mb-2">Video Available</h3>
-                    <p className="text-gray-300 mb-6">Request a demonstration video for this product</p>
-                    <a
-                      href={getWhatsAppLink({
-                        message: `${interestMessage}. I would like to see a video demonstration.`,
-                      })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white font-semibold rounded-full hover:shadow-lg transition-all duration-200"
-                      onClick={handleWhatsAppClick}
-                    >
-                      <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.149-.67.149-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.123-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.80 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
-                      </svg>
-                      Request Video
-                    </a>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+export default function ProductDetailClient({ product }) {
+  const saleActive = useYearEndSaleActive();
+  const offer = saleActive ? getYearEndOffer(product.model) : null;
+  const onSale = Boolean(offer);
+  const price = onSale ? offer.salePrice : product.price;
+  const regular = onSale ? offer.regularPrice : product.price;
+  const message = demoMessage(product.model, onSale);
+  const whatsappHref = getWhatsAppLink({ phone: PRIMARY_WHATSAPP_NUMBER, message });
+  const callHref = `tel:${PHONES[0].tel}`;
 
-          {/* Right side - Product Info */}
-          <div className="flex flex-col">
-            <div className="relative">
-              {/* Content container */}
-              <div className="p-6">
-                {/* Product header with accent */}
-                <div className="mb-6">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-gradient-to-r from-orange-500 to-red-400 text-white rounded-full mb-4 shadow">
-                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                    </svg>
-                    <span className="text-xs font-bold">In Stock</span>
-                  </div>
-                  
-                  <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3 leading-tight">
-                    {product.name}
-                  </h1>
+  const slides = [
+    product.image
+      ? { id: "photo", type: "image", src: product.image }
+      : { id: "photo", type: "empty" },
+    ...(product.ytShorts ? [{ id: "video", type: "video", videoId: product.ytShorts }] : []),
+  ];
+  const scrollerRef = useRef(null);
+  const [slide, setSlide] = useState(0);
+  const [playVideo, setPlayVideo] = useState(false);
 
-                  {product.priceLabel && (
-                    <p className="text-2xl font-bold text-gray-900 mb-3">{product.priceLabel}</p>
-                  )}
-                  
-                  <p className="text-base text-gray-600 leading-relaxed mb-4">
-                    {product.description}
-                  </p>
+  useEffect(() => {
+    trackProductView(product, "Product Detail Page");
+  }, [product]);
 
-                  {/* Category tags */}
-                  {product.category && product.category.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {product.category.map((cat, index) => (
-                        <span
-                          key={index}
-                          className="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold"
+  const goTo = (index) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: index * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  const onGalleryScroll = (event) => {
+    const el = event.currentTarget;
+    const next = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
+    setSlide(next);
+  };
+
+  const related = products.filter((item) => item.id !== product.id);
+  const specs = specsFor(product);
+  const faqs = faqsFor(product);
+  const badges = [
+    "Smokeless",
+    LPG_SAVINGS_CLAIM,
+    "ISO Certified Company",
+    "1-year warranty",
+    "Free demo",
+  ];
+
+  return (
+    <article className="bg-[#10060a] pb-28 text-[#fff8f2] md:pb-16">
+      <div className="mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-8">
+        <div className="[&_a]:text-[#ffc14d] [&_ol]:text-[#f6e4d4] [&_span]:text-[#f6e4d4]">
+          <Breadcrumbs />
+        </div>
+
+        <div className="mt-4 grid items-start gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
+          <div>
+            <div className="relative aspect-square overflow-hidden rounded-[1.6rem] bg-[radial-gradient(circle_at_50%_58%,rgba(255,120,32,0.4),transparent_62%),linear-gradient(180deg,#3a140e,#12070a)] ring-1 ring-white/15">
+              <div
+                aria-hidden="true"
+                className="year-end-orb pointer-events-none absolute inset-10 rounded-full bg-[radial-gradient(circle,rgba(255,120,32,0.45),transparent_68%)]"
+              />
+              <div
+                ref={scrollerRef}
+                onScroll={onGalleryScroll}
+                className="scrollbar-hide absolute inset-3 z-10 flex snap-x snap-mandatory overflow-x-auto"
+              >
+                {slides.map((item) => (
+                  <div key={item.id} className="relative h-full min-w-full shrink-0 snap-center">
+                    {item.type === "image" && (
+                      <Image
+                        src={item.src}
+                        alt={`${product.model} smokeless wood gasifier stove`}
+                        fill
+                        priority
+                        sizes="(max-width: 1024px) 100vw, 560px"
+                        className="object-contain"
+                      />
+                    )}
+                    {item.type === "empty" && (
+                      <div className="flex h-full items-center justify-center font-mono text-4xl text-[#ffc14d]">
+                        {product.model}
+                      </div>
+                    )}
+                    {item.type === "video" &&
+                      (playVideo ? (
+                        <iframe
+                          title={`${product.name} demonstration`}
+                          src={`https://www.youtube.com/embed/${item.videoId}?autoplay=1`}
+                          className="h-full w-full rounded-2xl"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPlayVideo(true)}
+                          className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-2xl border border-white/15 bg-black/35 text-white"
                         >
-                          {cat}
-                        </span>
+                          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ffc14d] text-lg text-[#1a0b08]">
+                            ▶
+                          </span>
+                          Watch the {product.model} demo
+                        </button>
                       ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Key Features - Compact Grid */}
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                  <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
-                    <div className="flex items-center mb-2">
-                      <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center mr-2">
-                        <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                          <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84l7 3a1 1 0 00.788 0l7-3a1 1 0 000-1.84l-7-3z"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-gray-900">Material</div>
-                        <div className="text-xs text-gray-600">Cast Iron</div>
-                      </div>
-                    </div>
                   </div>
-
-                  <div className="bg-orange-50 p-3 rounded-lg border border-orange-200">
-                    <div className="flex items-center mb-2">
-                      <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center mr-2">
-                        <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879 1.178 2.12 2.12A3 3 0 0112.12 15.12z" clipRule="evenodd"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-gray-900">Heat</div>
-                        <div className="text-xs text-gray-600">600–700°C</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-green-50 p-3 rounded-lg border border-green-200">
-                    <div className="flex items-center mb-2">
-                      <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center mr-2">
-                        <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-gray-900">Eco</div>
-                        <div className="text-xs text-gray-600">Smokeless</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-purple-50 p-3 rounded-lg border border-purple-200">
-                    <div className="flex items-center mb-2">
-                      <div className="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center mr-2">
-                        <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                          <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-gray-900">Capacity</div>
-                        <div className="text-xs text-gray-600">
-                          {product.capacityLabel}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Technical Specs - Compact */}
-                <div className="bg-gray-50 rounded-xl p-4 mb-6">
-                  <h3 className="text-sm font-bold text-gray-900 mb-3">Specifications</h3>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <div className="text-gray-500">Technology</div>
-                      <div className="font-semibold text-gray-900">Wood Gasifier</div>
-                    </div>
-                    <div>
-                      <div className="text-gray-500">Fuel</div>
-                      <div className="font-semibold text-gray-900">Wood/Biomass</div>
-                    </div>
-                    <div>
-                      <div className="text-gray-500">Build</div>
-                      <div className="font-semibold text-gray-900">Cast Iron</div>
-                    </div>
-                    <div>
-                      <div className="text-gray-500">Emissions</div>
-                      <div className="font-semibold text-gray-900">Smokeless</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Savings - Compact */}
-                {product.savings && (
-                  <div 
-                    className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl p-4 mb-6 text-white cursor-pointer hover:shadow-lg transition-shadow"
-                    onClick={scrollToCalculator}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-lg font-bold mb-1">{product.savings}</div>
-                        <div className="text-green-100 text-xs">vs LPG (Click to calculate)</div>
-                      </div>
-                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                        <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2 3 2 3m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Key Benefits - Compact List */}
-                <div className="mb-6">
-                  <h3 className="text-sm font-bold text-gray-900 mb-3">Why Choose This Model?</h3>
-                  <div className="space-y-2">
-                    <div className="flex items-start space-x-2">
-                      <div className="w-6 h-6 bg-blue-100 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <svg className="w-3 h-3 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold text-gray-900">Cost Effective</div>
-                        <div className="text-xs text-gray-600">{LPG_SAVINGS_CLAIM}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-start space-x-2">
-                      <div className="w-6 h-6 bg-green-100 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <svg className="w-3 h-3 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold text-gray-900">Eco Friendly</div>
-                        <div className="text-xs text-gray-600">Zero emissions</div>
-                      </div>
-                    </div>
-                    <div className="flex items-start space-x-2">
-                      <div className="w-6 h-6 bg-purple-100 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <svg className="w-3 h-3 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold text-gray-900">Durable</div>
-                        <div className="text-xs text-gray-600">Industrial grade</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-gray-800">
-              {WARRANTY_AND_BLOWER_CARE}
-            </div>
+            {slides.length > 1 && (
+              <div className="mt-3 flex items-center justify-center gap-3">
+                <div className="flex gap-2" role="tablist" aria-label="Gallery">
+                  {slides.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={slide === index}
+                      aria-label={item.type === "video" ? "Demo video" : "Stove photo"}
+                      onClick={() => goTo(index)}
+                      className={`h-2.5 rounded-full transition-[width] ${
+                        slide === index ? "w-6 bg-[#ffc14d]" : "w-2.5 bg-white/35"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  {slides.map((item, index) => (
+                    <button
+                      key={`${item.id}-thumb`}
+                      type="button"
+                      onClick={() => goTo(index)}
+                      className={`rounded-lg px-2 py-1 text-xs font-semibold ${
+                        slide === index
+                          ? "bg-[#ffc14d] text-[#1a0b08]"
+                          : "border border-white/20 text-[#f6e4d4]"
+                      }`}
+                    >
+                      {item.type === "video" ? "Video" : "Photo"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
-            {/* CTA Buttons */}
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <div className="product-rise">
+            <p className="text-[0.7rem] font-semibold tracking-[0.22em] text-[#ffc14d] uppercase">
+              Parampara India
+            </p>
+            <h1 className="mt-2 text-4xl font-semibold tracking-tight text-white md:text-5xl">
+              {product.model}
+            </h1>
+            <p className="mt-2 text-base text-[#f6e4d4]">
+              {product.suitableFor}
+              {product.capacityLabel ? ` · ${product.capacityLabel}` : ""}
+            </p>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#fff8f2]">
+              {product.description}
+            </p>
+
+            {onSale && (
+              <p className="mt-4 w-fit rounded-full border border-[#ffc14d]/40 bg-[#ffc14d]/10 px-3 py-1 text-xs font-semibold text-[#ffe7b0]">
+                Year-End Sale · till 31 Dec
+              </p>
+            )}
+
+            <p className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-1">
+              <span className="text-4xl font-semibold tracking-tight text-[#fff1c9] tabular-nums">
+                {formatInr(price)}
+              </span>
+              {onSale && (
+                <s className="mb-1 text-lg text-[#f6e4d4] tabular-nums">{formatInr(regular)}</s>
+              )}
+              <span className="mb-1 text-sm text-[#f6e4d4]">incl. GST</span>
+            </p>
+            {onSale && (
+              <p className="mt-2 w-fit rounded-full border border-[#ffc14d]/35 bg-[#ffc14d]/10 px-2.5 py-1 text-xs font-semibold text-[#ffd98a]">
+                Save {formatInr(yearEndSavings(offer))} · -{yearEndPercentOff(offer)}%
+              </p>
+            )}
+
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {badges.map((badge) => (
+                <li
+                  key={badge}
+                  className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#fff1c9]"
+                >
+                  {badge}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-6 hidden gap-3 md:flex">
               <a
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center rounded-full bg-linear-to-r from-green-500 to-green-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:from-green-600 hover:to-green-700"
-                onClick={handleWhatsAppClick}
+                onClick={() =>
+                  trackWhatsappClick(PRIMARY_WHATSAPP_NUMBER, message, {
+                    source: "product_detail_page",
+                    product_id: product.id,
+                    product_name: product.name,
+                  })
+                }
+                className="year-end-cta inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#ffc14d] px-5 text-sm font-semibold text-[#1a0b08]"
               >
-                <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.149-.67.149-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.123-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
-                </svg>
-                Ask on WhatsApp
+                <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
+                Book Free Demo
               </a>
-              <Link
-                href="/products"
-                className="inline-flex flex-1 items-center justify-center rounded-full border-2 border-orange-200 bg-white px-5 py-3 text-sm font-semibold text-orange-700 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:bg-orange-50"
-                onClick={handleViewAllProducts}
+              <a
+                href={callHref}
+                onClick={() =>
+                  trackCTAClick("call", PHONES[0].tel, { source: "product_detail_page" })
+                }
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-white"
               >
-                View all products
-              </Link>
+                <FaPhoneAlt className="h-4 w-4" aria-hidden="true" />
+                Call
+              </a>
             </div>
           </div>
         </div>
+
+        <Reveal className="mt-12">
+          <h2 className="text-2xl font-semibold text-white">Specifications</h2>
+          <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+            {specs.map((spec) => (
+              <div
+                key={spec.label}
+                className="rounded-2xl border border-white/12 bg-white/[0.04] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+              >
+                <dt className="text-[11px] tracking-wide text-[#f6e4d4] uppercase">{spec.label}</dt>
+                <dd className="mt-1 text-sm font-semibold text-white">{spec.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-sm leading-relaxed text-[#f6e4d4]">{WARRANTY_AND_BLOWER_CARE}</p>
+        </Reveal>
+
+        <Reveal className="mt-12">
+          <h2 className="text-2xl font-semibold text-white">How it works</h2>
+          <p className="mt-2 max-w-2xl text-sm text-[#f6e4d4]">
+            Wood gasification, smokeless. No smoke in the kitchen.
+          </p>
+          <ol className="scrollbar-hide mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-4 md:overflow-visible">
+            {STEPS.map((step, index) => (
+              <li
+                key={step.title}
+                className="w-[78%] shrink-0 snap-center rounded-2xl border border-white/12 bg-white/[0.04] p-4 md:w-auto"
+                style={{ animationDelay: `${index * 80}ms` }}
+              >
+                <span className="font-mono text-sm text-[#ffc14d]">0{index + 1}</span>
+                <h3 className="mt-2 font-semibold text-white">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#f6e4d4]">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
+
+        <Reveal className="mt-12">
+          <h2 className="text-2xl font-semibold text-white">Fuel savings</h2>
+          <p className="mt-2 text-sm text-[#f6e4d4]">{LPG_SAVINGS_CLAIM} versus LPG.</p>
+          <div className="mt-4 overflow-hidden rounded-3xl bg-white text-gray-900">
+            <SavingsCalculator
+              sectionId="product-savings"
+              title={`Savings with the ${product.model}`}
+              subtitle="Monthly savings compared to LPG usage"
+              model={product.model}
+            />
+          </div>
+        </Reveal>
+
+        <Reveal className="mt-12">
+          <h2 className="text-2xl font-semibold text-white">Questions</h2>
+          <div className="mt-4 grid gap-3">
+            {faqs.map((item) => (
+              <details
+                key={item.q}
+                className="group rounded-2xl border border-white/12 bg-white/[0.04] p-4"
+              >
+                <summary className="cursor-pointer list-none text-base font-semibold text-white">
+                  {item.q}
+                  <span className="float-right text-[#ffc14d] group-open:rotate-180">▾</span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-[#f6e4d4]">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </Reveal>
+
+        <Reveal className="mt-12">
+          <h2 className="text-2xl font-semibold text-white">Other models</h2>
+          <div className="scrollbar-hide mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3">
+            {related.map((item, index) => (
+              <div key={item.id} className="w-[84%] shrink-0 snap-center md:w-auto">
+                <SaleProductCard product={item} saleActive={saleActive} listIndex={index} />
+              </div>
+            ))}
+          </div>
+        </Reveal>
+
+        <Reveal className="mt-12 rounded-3xl border border-white/12 bg-white/[0.04] p-5">
+          <h2 className="text-xl font-semibold text-white">Talk to Parampara India</h2>
+          <ul className="mt-3 space-y-2 text-sm text-[#f6e4d4]">
+            {PHONES.map((phone) => (
+              <li key={phone.tel}>
+                <a className="underline-offset-4 hover:underline" href={`tel:${phone.tel}`}>
+                  {phone.display}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a className="underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
+              </a>
+            </li>
+            <li>
+              <a
+                className="underline-offset-4 hover:underline"
+                href="https://www.instagram.com/indiaparampara"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                @indiaparampara
+              </a>
+            </li>
+          </ul>
+          <Link
+            href="/products"
+            className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[#ffc14d]"
+          >
+            All models
+          </Link>
+        </Reveal>
       </div>
 
-      <div id="savings-calculator" className="mt-16">
-        <SavingsCalculator
-          sectionId="product-savings"
-          title={`Calculate Your Savings with ${product.name}`}
-          description="See how much you can save on fuel costs with our efficient stoves"
-        />
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#10060a]/92 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
+        <div className="mx-auto flex max-w-lg gap-2">
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              trackWhatsappClick(PRIMARY_WHATSAPP_NUMBER, message, {
+                source: "product_detail_sticky",
+                product_id: product.id,
+              })
+            }
+            className="year-end-cta inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#ffc14d] px-4 text-sm font-semibold text-[#1a0b08]"
+          >
+            <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
+            Book Free Demo
+          </a>
+          <a
+            href={callHref}
+            onClick={() =>
+              trackCTAClick("call", PHONES[0].tel, { source: "product_detail_sticky" })
+            }
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/30 px-4 text-sm font-semibold text-white"
+          >
+            <FaPhoneAlt className="h-4 w-4" aria-hidden="true" />
+            Call
+          </a>
+        </div>
       </div>
-    </section>
+    </article>
   );
 }
