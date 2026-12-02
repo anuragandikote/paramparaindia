@@ -317,7 +317,7 @@ export default function YearEndSaleHero({ onExpire }) {
         </div>
       </div>
 
-      <div aria-hidden="true" className="h-10 bg-linear-to-b from-[#10060a] to-white" />
+      <div aria-hidden="true" className="h-8 bg-[#10060a]" />
     </section>
   );
 }

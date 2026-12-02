@@ -83,3 +83,8 @@ export function yearEndSavings(offer: YearEndOffer) {
 export function yearEndPercentOff(offer: YearEndOffer) {
   return Math.round((yearEndSavings(offer) / offer.regularPrice) * 100);
 }
+
+export function getYearEndOffer(model: string) {
+  const key = model.toLowerCase();
+  return YEAR_END_OFFERS.find((offer) => offer.model.toLowerCase() === key) ?? null;
+}
