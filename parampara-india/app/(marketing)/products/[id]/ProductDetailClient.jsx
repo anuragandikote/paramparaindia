@@ -462,7 +462,10 @@ export default function ProductDetailClient({ product }) {
         </Reveal>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#10060a]/92 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
+      <div
+        data-sticky-cta=""
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#10060a]/92 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
+      >
         <div className="mx-auto flex max-w-lg gap-2">
           <a
             href={whatsappHref}
