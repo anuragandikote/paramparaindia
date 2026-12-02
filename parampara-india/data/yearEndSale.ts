@@ -88,3 +88,17 @@ export function getYearEndOffer(model: string) {
   const key = model.toLowerCase();
   return YEAR_END_OFFERS.find((offer) => offer.model.toLowerCase() === key) ?? null;
 }
+
+/** Sale price while the offer is active, otherwise the catalog price. */
+export function resolveModelPrice(model: string, regularPrice: number, now: Date = new Date()) {
+  const offer = isYearEndSaleActive(now) ? getYearEndOffer(model) : null;
+  if (!offer) {
+    return { onSale: false as const, price: regularPrice, regularPrice, offer: null };
+  }
+  return {
+    onSale: true as const,
+    price: offer.salePrice,
+    regularPrice: offer.regularPrice,
+    offer,
+  };
+}
