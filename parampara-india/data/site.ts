@@ -37,35 +37,9 @@ export const ADDRESS = {
 
 export const LPG_SAVINGS_CLAIM = "Up to 80% LPG savings";
 
-/**
- * Diwali offer copy and the instant it stops showing.
- * `endsAt` is the last moment of 30 November 2026 in Asia/Kolkata.
- * The homepage banner hides once that instant has passed.
- */
-export const DIWALI_OFFER = {
-  label: "Diwali offer",
-  headline: "Up to 10% off",
-  validTill: "valid till 30 November 2026",
-  greeting: "ದೀಪಾವಳಿ ಶುಭಾಶಯಗಳು",
-  endsAt: "2026-11-30T23:59:59.999+05:30",
-  whatsappMessage:
-    "Hi, I'm interested in the Diwali offer: Up to 10% off, please send me more details. Thanks!",
-} as const;
-
-export function isDiwaliOfferActive(now: Date = new Date()) {
-  return now.getTime() <= Date.parse(DIWALI_OFFER.endsAt);
-}
-
 export const WOOD_SAVINGS_CLAIM = "Save up to 50% on wood";
 
 export const WARRANTY_AND_BLOWER_CARE =
   "Warranty: Stove – 1 year. Blower – 3 months. Covers manufacturing defects only. Blower care: Remove the blower from the stove once cooking is over. Do not leave it on the hot stove, even when switched off – heat from the cast-iron chamber can burn it out, and this is not covered by warranty.";
 
-export const PUBLIC_ROUTES = [
-  "/",
-  "/products",
-  "/contact",
-  "/faq",
-  "/quiz",
-  "/videos",
-] as const;
+export const PUBLIC_ROUTES = ["/", "/products", "/contact", "/faq", "/quiz", "/videos"] as const;
