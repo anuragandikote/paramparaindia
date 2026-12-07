@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import { FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
 import { getWhatsAppLink } from "@/common/getWhatsappLink";
@@ -68,12 +68,48 @@ function OfferRow({ offer }) {
   );
 }
 
+/**
+ * The homepage is statically prerendered, so a countdown computed during that
+ * build stays in the HTML forever. Rendering a time there, then suppressing the
+ * hydration warning, left those digits stuck (29 days from 2 Dec) while only
+ * the screen-reader text moved on. The server snapshot is empty; the browser
+ * fills in the live value after hydration and ticks every second.
+ */
+const EMPTY_COUNTDOWN = null;
+let clientSnapshot = null;
+
+function getClientCountdown() {
+  const next = getYearEndCountdown();
+  if (
+    !clientSnapshot ||
+    clientSnapshot.days !== next.days ||
+    clientSnapshot.hours !== next.hours ||
+    clientSnapshot.minutes !== next.minutes ||
+    clientSnapshot.seconds !== next.seconds
+  ) {
+    clientSnapshot = next;
+  }
+  return clientSnapshot;
+}
+
+function subscribeCountdown(onChange) {
+  const id = window.setInterval(() => {
+    getClientCountdown();
+    onChange();
+  }, 1000);
+  return () => window.clearInterval(id);
+}
+
+function getServerCountdown() {
+  return EMPTY_COUNTDOWN;
+}
+
 function Countdown({ parts }) {
   const units = [
-    ["Days", parts.days],
-    ["Hrs", parts.hours],
-    ["Min", parts.minutes],
-    ["Sec", parts.seconds],
+    ["Days", parts?.days],
+    ["Hrs", parts?.hours],
+    ["Min", parts?.minutes],
+    ["Sec", parts?.seconds],
   ];
 
   return (
@@ -83,11 +119,8 @@ function Countdown({ parts }) {
           key={label}
           className="rounded-2xl border border-white/15 bg-white/[0.06] px-1 py-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-sm"
         >
-          <span
-            suppressHydrationWarning
-            className="block min-w-[2ch] font-mono text-[1.35rem] leading-none font-semibold text-white tabular-nums sm:text-3xl"
-          >
-            {pad(value)}
+          <span className="block min-w-[2ch] font-mono text-[1.35rem] leading-none font-semibold text-white tabular-nums sm:text-3xl">
+            {value == null ? "––" : pad(value)}
           </span>
           <span className="mt-1.5 block text-[0.65rem] font-medium tracking-[0.16em] text-[#f6e4d4] uppercase">
             {label}
@@ -98,39 +131,13 @@ function Countdown({ parts }) {
   );
 }
 
-export default function YearEndSaleHero({ onExpire }) {
-  const onExpireRef = useRef(onExpire);
-
-  const [parts, setParts] = useState(() => getYearEndCountdown());
-  const [announcement, setAnnouncement] = useState("");
-  const announcedMinute = useRef(-1);
-
-  useEffect(() => {
-    onExpireRef.current = onExpire;
-  }, [onExpire]);
-
-  useEffect(() => {
-    const tick = () => {
-      const next = getYearEndCountdown();
-      if (next.totalMs <= 0) {
-        onExpireRef.current?.();
-        return;
-      }
-
-      setParts(next);
-      const minuteKey = next.days * 1440 + next.hours * 60 + next.minutes;
-      if (minuteKey !== announcedMinute.current) {
-        announcedMinute.current = minuteKey;
-        setAnnouncement(
-          `${next.days} days, ${next.hours} hours, and ${next.minutes} minutes left until 31 December 2026, 23:59 IST.`
-        );
-      }
-    };
-
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, []);
+export default function YearEndSaleHero() {
+  const parts = useSyncExternalStore(subscribeCountdown, getClientCountdown, getServerCountdown);
+  const announcement = !parts
+    ? ""
+    : parts.totalMs <= 0
+      ? "The year-end sale has ended."
+      : `${parts.days} days, ${parts.hours} hours, and ${parts.minutes} minutes left until 31 December 2026, 23:59 IST.`;
 
   return (
     <section
