@@ -1,8 +1,9 @@
 import Script from "next/script";
 import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetailClient from "./ProductDetailClient";
-import { getProductBySlug, products } from "@/data/products";
+import { formatInr, getProductBySlug, products } from "@/data/products";
 import { SITE_NAME, SITE_URL } from "@/data/site";
+import { resolveModelPrice } from "@/data/yearEndSale";
 
 export const dynamicParams = true;
 export const revalidate = 3600;
