@@ -1,5 +1,5 @@
 import { leadRepository } from "@/repositories/lead.repository";
-import { Prisma, LeadStatus } from "@prisma/client";
+import { Prisma, LeadStatus, LeadSource } from "@prisma/client";
 
 export const leadService = {
   async list(params: {
@@ -23,18 +23,42 @@ export const leadService = {
     description?: string;
     value?: number;
     status?: LeadStatus;
-    source?: string;
+    source?: LeadSource;
     assignedTo?: string;
     contactId?: string;
+    customerType?: string;
+    businessName?: string;
+    city?: string;
+    interestedProduct?: string;
+    productCategory?: string;
+    followUpNotes?: string;
+    finalProduct?: string;
+    quantity?: number;
+    actualSellingPrice?: number;
+    salesChannel?: string;
     userId: string;
   }) {
+    const status = data.status || "NEW";
+    const closedAt = status === "WON" || status === "LOST" ? new Date() : undefined;
+
     return leadRepository.create({
       title: data.title,
       description: data.description,
       value: data.value,
-      status: (data.status as any) || "NEW",
-      source: (data.source as any) || "WEBSITE",
+      status,
+      source: data.source || "WEBSITE",
       assignedTo: data.assignedTo,
+      customerType: data.customerType,
+      businessName: data.businessName,
+      city: data.city,
+      interestedProduct: data.interestedProduct,
+      productCategory: data.productCategory,
+      followUpNotes: data.followUpNotes,
+      finalProduct: data.finalProduct,
+      quantity: data.quantity,
+      actualSellingPrice: data.actualSellingPrice,
+      salesChannel: data.salesChannel,
+      closedAt,
       user: { connect: { id: data.userId } },
       ...(data.contactId && {
         contact: { connect: { id: data.contactId } },
@@ -44,7 +68,14 @@ export const leadService = {
 
   async update(id: string, data: Prisma.LeadUpdateInput) {
     await this.getById(id);
-    return leadRepository.update(id, data);
+    const updates: Prisma.LeadUpdateInput = { ...data };
+    if (
+      (data.status === "WON" || data.status === "LOST") &&
+      data.closedAt === undefined
+    ) {
+      updates.closedAt = new Date();
+    }
+    return leadRepository.update(id, updates);
   },
 
   async updateStatus(id: string, status: LeadStatus) {

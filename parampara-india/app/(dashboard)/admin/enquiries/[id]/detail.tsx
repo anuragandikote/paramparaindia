@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { enquiryService } from "@/services/enquiry.service";
 import { PageHeader } from "@/components/common/page-header";
 import { EntityActions } from "@/components/common/entity-actions";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -14,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Mail, Phone, Building2, Calendar, Globe } from "lucide-react";
+import { Mail, Phone, Building2, Calendar, Globe, ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 const statusColors: Record<string, string> = {
@@ -66,9 +68,51 @@ export function EnquiryStatusSelect({ enquiry }: EnquiryDetailProps) {
 }
 
 export function EnquiryDetailContent({ enquiry }: EnquiryDetailProps) {
+  const router = useRouter();
+  const [convertedLeadId, setConvertedLeadId] = useState<string | null>(
+    enquiry.lead?.id || null
+  );
+  const [source, setSource] = useState("WEBSITE");
+  const [customerType, setCustomerType] = useState(
+    enquiry.metadata?.segment === "domestic" ? "DOMESTIC" : "COMMERCIAL"
+  );
+  const [initialStatus, setInitialStatus] = useState("NEW");
+  const [converting, setConverting] = useState(false);
+
+  async function handleConvertToLead() {
+    setConverting(true);
+    try {
+      const res = await fetch(`/api/enquiries/${enquiry.id}/convert`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source,
+          customerType,
+          status: initialStatus,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || "Failed to convert enquiry");
+        if (json.errors?.leadId?.[0]) {
+          setConvertedLeadId(json.errors.leadId[0]);
+        }
+        return;
+      }
+
+      setConvertedLeadId(json.data.id);
+      toast.success("Enquiry converted to lead");
+      router.refresh();
+    } catch {
+      toast.error("Network error while converting enquiry");
+    } finally {
+      setConverting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title={`Enquiry from ${enquiry.name}`}
           description={enquiry.subject || undefined}
@@ -82,6 +126,92 @@ export function EnquiryDetailContent({ enquiry }: EnquiryDetailProps) {
           />
         </div>
       </div>
+
+      {/* Convert to Lead Panel */}
+      {convertedLeadId ? (
+        <Card className="border-emerald-200 bg-emerald-50/50">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+            <div className="flex items-center gap-2.5 text-sm font-medium text-emerald-900">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <span>This enquiry has been converted to a Lead.</span>
+            </div>
+            <Button asChild size="sm">
+              <Link href={`/admin/leads/${convertedLeadId}`} className="inline-flex items-center gap-1.5">
+                View Lead
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Convert to Lead</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-4 sm:items-end">
+            <div className="space-y-1.5">
+              <Label>Lead Source</Label>
+              <Select value={source} onValueChange={setSource}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="WEBSITE">Website</SelectItem>
+                  <SelectItem value="WHATSAPP">WhatsApp</SelectItem>
+                  <SelectItem value="PHONE">Phone</SelectItem>
+                  <SelectItem value="WALK_IN">Walk-in Showroom</SelectItem>
+                  <SelectItem value="COMMERCIAL">Commercial</SelectItem>
+                  <SelectItem value="DEALER">Dealer</SelectItem>
+                  <SelectItem value="REFERRAL">Referral</SelectItem>
+                  <SelectItem value="COLD_CALL">Cold Call</SelectItem>
+                  <SelectItem value="ADVERTISEMENT">Advertisement</SelectItem>
+                  <SelectItem value="SOCIAL_MEDIA">Social Media</SelectItem>
+                  <SelectItem value="OTHER">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Customer Type</Label>
+              <Select value={customerType} onValueChange={setCustomerType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="DOMESTIC">Domestic</SelectItem>
+                  <SelectItem value="COMMERCIAL">Commercial</SelectItem>
+                  <SelectItem value="DEALER">Dealer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Initial Status</Label>
+              <Select value={initialStatus} onValueChange={setInitialStatus}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NEW">New</SelectItem>
+                  <SelectItem value="CONTACTED">Contacted</SelectItem>
+                  <SelectItem value="QUALIFIED">Qualified</SelectItem>
+                  <SelectItem value="DEMO_SCHEDULED">Demo Scheduled</SelectItem>
+                  <SelectItem value="QUOTATION_SENT">Quotation Sent</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Button
+              type="button"
+              onClick={handleConvertToLead}
+              disabled={converting}
+              className="bg-orange-700 text-white hover:bg-orange-800"
+            >
+              {converting ? "Converting..." : "Convert to Lead"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>

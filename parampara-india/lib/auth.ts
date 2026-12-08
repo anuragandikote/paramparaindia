@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
@@ -20,13 +21,45 @@ declare module "next-auth" {
   }
 }
 
+export function getAllowedCrmEmails(): Set<string> {
+  const raw = process.env.CRM_ALLOWED_EMAILS || "";
+  return new Set(
+    raw
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+export function isAllowedCrmEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const allowed = getAllowedCrmEmails();
+  if (allowed.size === 0) return false;
+  return allowed.has(email.trim().toLowerCase());
+}
+
+const googleClientId =
+  process.env.GOOGLE_CLIENT_ID || process.env.AUTH_GOOGLE_ID || "";
+const googleClientSecret =
+  process.env.GOOGLE_CLIENT_SECRET || process.env.AUTH_GOOGLE_SECRET || "";
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   providers: [
+    ...(googleClientId && googleClientSecret
+      ? [
+          Google({
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : []),
     Credentials({
       name: "credentials",
       credentials: {
@@ -36,8 +69,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
+        const email = (credentials.email as string).trim().toLowerCase();
+        if (!isAllowedCrmEmail(email)) return null;
+
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string },
+          where: { email },
         });
 
         if (!user || !user.passwordHash) return null;
@@ -53,25 +89,81 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           id: user.id,
           email: user.email,
           name: user.name,
-          role: user.role,
+          role: "ADMIN",
         };
       },
     }),
   ],
   callbacks: {
+    async signIn({ user, account, profile }) {
+      const email = (
+        user?.email ||
+        (profile as { email?: string } | undefined)?.email ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+
+      if (!isAllowedCrmEmail(email)) {
+        return false;
+      }
+
+      if (account?.provider === "google") {
+        const emailVerified = (profile as { email_verified?: boolean } | undefined)
+          ?.email_verified;
+        if (emailVerified === false) {
+          return false;
+        }
+      }
+
+      // Ensure existing allowlisted user records have ADMIN role
+      await prisma.user.updateMany({
+        where: { email, role: { not: "ADMIN" } },
+        data: { role: "ADMIN" },
+      });
+
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
-        token.role = (user as any).role;
+        const email = (user.email || token.email || "").trim().toLowerCase();
+        if (isAllowedCrmEmail(email)) {
+          if ((user as { role?: string }).role !== "ADMIN" && user.id) {
+            await prisma.user
+              .update({
+                where: { id: user.id },
+                data: { role: "ADMIN" },
+              })
+              .catch(() => {});
+          }
+          token.role = "ADMIN";
+        } else {
+          token.role = (user as { role?: string }).role || "STAFF";
+        }
         token.id = user.id;
+        token.email = email;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.role = token.role as string;
-        (session.user as any).id = token.id as string;
+        session.user.role = (token.role as string) || "STAFF";
+        session.user.email = (token.email as string) || session.user.email;
+        (session.user as { id?: string }).id = token.id as string;
       }
       return session;
     },
   },
 });
+
+export async function requireCrmSession() {
+  const session = await auth();
+  if (
+    !session?.user?.email ||
+    !isAllowedCrmEmail(session.user.email) ||
+    session.user.role !== "ADMIN"
+  ) {
+    return null;
+  }
+  return session;
+}

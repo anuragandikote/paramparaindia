@@ -1,8 +1,8 @@
+import Script from "next/script";
 import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetailClient from "./ProductDetailClient";
-import { formatInr, getProductBySlug, products } from "@/data/products";
-import { LPG_SAVINGS_CLAIM, SITE_URL } from "@/data/site";
-import { resolveModelPrice } from "@/data/yearEndSale";
+import { getProductBySlug, products } from "@/data/products";
+import { SITE_NAME, SITE_URL } from "@/data/site";
 
 export const dynamicParams = true;
 export const revalidate = 3600;
@@ -20,7 +20,9 @@ export async function generateMetadata({ params }) {
   const product = getProductBySlug(id);
 
   if (!product) {
-    return { title: "Product Not Found | Parampara India" };
+    return {
+      title: "Product Not Found",
+    };
   }
 
   const pricing = priced(product);
@@ -29,14 +31,16 @@ export async function generateMetadata({ params }) {
     : `${formatInr(pricing.price)}, incl. GST.`;
 
   return {
-    title: `${product.model} smokeless wood gasifier stove | Parampara India`,
-    description: `${product.description} Smokeless, no smoke. ${priceLine} ${LPG_SAVINGS_CLAIM}. Free demo.`,
-    alternates: { canonical: `${SITE_URL}/products/${product.id}` },
+    title: `${product.name} — ${product.capacityLabel}`,
+    description: `${product.description} Price: ${product.priceLabel}. Manufactured by ${SITE_NAME} in Bengaluru with PAN India delivery.`,
+    alternates: {
+      canonical: `/products/${product.id}`,
+    },
     openGraph: {
-      title: `${product.model} smokeless wood gasifier stove | Parampara India`,
-      description: `${product.name}. ${priceLine} ${LPG_SAVINGS_CLAIM}.`,
+      title: `${product.name} | ${SITE_NAME}`,
+      description: product.description,
       url: `${SITE_URL}/products/${product.id}`,
-      images: product.image ? [`${SITE_URL}${product.image}`] : undefined,
+      images: product.image ? [{ url: product.image, alt: product.name }] : [],
     },
   };
 }
@@ -53,32 +57,65 @@ export default async function ProductPage({ params }) {
     permanentRedirect(`/products/${product.id}`);
   }
 
-  const pricing = priced(product);
-  const jsonLd = {
+  const relatedProducts = products
+    .filter((item) => item.id !== product.id)
+    .slice(0, 3);
+
+  const productSchema = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: `${product.description} Smokeless wood gasifier stove. No smoke.`,
+    description: product.description,
     sku: product.model,
-    image: product.image ? `${SITE_URL}${product.image}` : undefined,
-    brand: { "@type": "Brand", name: "Parampara India" },
+    image: product.image ? [`${SITE_URL}${product.image}`] : undefined,
+    brand: {
+      "@type": "Brand",
+      name: SITE_NAME,
+    },
     offers: {
       "@type": "Offer",
       url: `${SITE_URL}/products/${product.id}`,
       priceCurrency: "INR",
-      price: pricing.price,
-      availability: "https://schema.org/InStock",
-      ...(pricing.onSale ? { priceValidUntil: "2026-12-31" } : {}),
+      price: product.price,
+      availability:
+        product.availability === "in_stock"
+          ? "https://schema.org/InStock"
+          : "https://schema.org/PreOrder",
+      seller: {
+        "@type": "Organization",
+        name: SITE_NAME,
+      },
     },
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "Products", item: `${SITE_URL}/products` },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: product.name,
+        item: `${SITE_URL}/products/${product.id}`,
+      },
+    ],
   };
 
   return (
     <>
-      <script
+      <Script
+        id={`product-schema-${product.id}`}
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
       />
-      <ProductDetailClient product={product} />
+      <Script
+        id={`breadcrumb-schema-${product.id}`}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <ProductDetailClient product={product} relatedProducts={relatedProducts} />
     </>
   );
 }

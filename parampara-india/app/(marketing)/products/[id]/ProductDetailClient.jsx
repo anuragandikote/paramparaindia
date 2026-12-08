@@ -1,499 +1,330 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import React, { useState } from "react";
 import Image from "next/image";
-import { FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
+import Link from "next/link";
+import { FaWhatsapp } from "react-icons/fa";
+import { CheckCircle2, Phone, ShieldCheck, Truck } from "lucide-react";
 import Breadcrumbs from "@/components/common/breadcrumbNavigator";
+import ProductCard from "@/components/common/productCard";
+import ProductVideoDemo from "@/components/shared/ProductVideoDemo";
 import SavingsCalculator from "@/components/home/savingsCalculator";
-import SaleProductCard from "@/components/home/saleProductCard";
-import { useYearEndSaleActive } from "@/components/home/useYearEndSale";
-import { getWhatsAppLink } from "@/common/getWhatsappLink";
-import { trackCTAClick, trackProductView, trackWhatsappClick } from "@/lib/gtag";
-import { formatInr, products } from "@/data/products";
-import {
-  CONTACT_EMAIL,
-  LPG_SAVINGS_CLAIM,
-  PHONES,
-  PRIMARY_WHATSAPP_NUMBER,
-  WARRANTY_AND_BLOWER_CARE,
-} from "@/data/site";
-import { getYearEndOffer, yearEndPercentOff, yearEndSavings } from "@/data/yearEndSale";
+import { getProductWhatsAppLink } from "@/common/getWhatsappLink";
+import { faqs } from "@/data/faqs";
+import { PHONES } from "@/data/site";
 
-const STEPS = [
-  {
-    title: "Load wood",
-    text: "Place sustainably sourced wood into the stove’s combustion chamber.",
-  },
-  {
-    title: "Gasification",
-    text: "Wood converts to combustible gas. The burn is smokeless: no smoke while you cook.",
-  },
-  {
-    title: "Efficient cooking",
-    text: "Cook meals quickly and uniformly while saving fuel costs and reducing LPG dependency.",
-  },
-  {
-    title: "Clean ash",
-    text: "Easy disposal of ash, leaving no residue or carbon deposits behind.",
-  },
-];
+export default function ProductDetailClient({ product, relatedProducts = [] }) {
+  const [selectedImage, setSelectedImage] = useState(product.gallery?.[0] || product.image);
 
-function specsFor(product) {
-  const specs = [
-    { label: "Cooks for", value: product.capacityLabel },
-    { label: "Best for", value: product.suitableFor },
-    { label: "Technology", value: "Wood gasifier" },
-    { label: "Fuel", value: "Seasoned wood, briquettes, biomass" },
-  ];
-  if (/cast iron/i.test(product.description || "")) {
-    specs.push({ label: "Build", value: "Cast iron" });
-  }
-  if (/600–700°C/.test(product.description || "")) {
-    specs.push({ label: "Heat", value: "600–700°C" });
-  }
-  specs.push({ label: "Emissions", value: "Smokeless · no smoke" });
-  if (product.category?.length) {
-    specs.push({ label: "Kitchen", value: product.category.join(" · ") });
-  }
-  return specs;
-}
-
-function faqsFor(product) {
-  return [
-    {
-      q: "What is a wood gasifier stove?",
-      a: "A wood gasifier stove turns wood into clean-burning gas. Parampara stoves are smokeless: no smoke while you cook.",
-    },
-    {
-      q: `How much can the ${product.model} save versus LPG?`,
-      a: `${LPG_SAVINGS_CLAIM} for most kitchens switching from LPG, depending on usage and fuel costs.`,
-    },
-    {
-      q: "What fuel can I use?",
-      a: "Seasoned wood, briquettes, and other biomass fuels work well. For best performance, use dry, low-moisture fuel.",
-    },
-    {
-      q: "Is a free demo available?",
-      a: "Yes. We provide installation guidance and a free demo across India. Share your location and kitchen size to book one.",
-    },
-    {
-      q: "What does the warranty cover?",
-      a: WARRANTY_AND_BLOWER_CARE,
-    },
-  ];
-}
-
-function demoMessage(model, onSale) {
-  const intro = `Hi Parampara India, I want to book a free demo of the ${model} smokeless wood gasifier stove.`;
-  if (!onSale) return intro;
-  return `${intro} I saw your Year-End Sale, valid till 31 December 2026.`;
-}
-
-function Reveal({ children, className = "", delay = 0 }) {
-  const ref = useRef(null);
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return undefined;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShow(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.18 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const buyWhatsappHref = getProductWhatsAppLink(product, "purchase");
+  const availabilityWhatsappHref = getProductWhatsAppLink(product, "availability");
+  const quoteWhatsappHref = getProductWhatsAppLink(product, "quote");
+  const primaryPhone = PHONES[0];
 
   return (
-    <div
-      ref={ref}
-      className={`${className} ${show ? "product-rise" : ""}`}
-      style={show ? { animationDelay: `${delay}ms` } : undefined}
-    >
-      {children}
-    </div>
-  );
-}
+    <section className="bg-[#FAF7F2] pb-24 pt-8 md:py-14">
+      <div className="container mx-auto px-4 md:px-8">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Products", href: "/products" },
+            { label: product.name, href: `/products/${product.id}` },
+          ]}
+        />
 
-export default function ProductDetailClient({ product }) {
-  const saleActive = useYearEndSaleActive();
-  const offer = saleActive ? getYearEndOffer(product.model) : null;
-  const onSale = Boolean(offer);
-  const price = onSale ? offer.salePrice : product.price;
-  const regular = onSale ? offer.regularPrice : product.price;
-  const message = demoMessage(product.model, onSale);
-  const whatsappHref = getWhatsAppLink({ phone: PRIMARY_WHATSAPP_NUMBER, message });
-  const callHref = `tel:${PHONES[0].tel}`;
-
-  const slides = [
-    product.image
-      ? { id: "photo", type: "image", src: product.image }
-      : { id: "photo", type: "empty" },
-    ...(product.ytShorts ? [{ id: "video", type: "video", videoId: product.ytShorts }] : []),
-  ];
-  const scrollerRef = useRef(null);
-  const [slide, setSlide] = useState(0);
-  const [playVideo, setPlayVideo] = useState(false);
-
-  useEffect(() => {
-    trackProductView(product, "Product Detail Page");
-  }, [product]);
-
-  const goTo = (index) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: index * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
-  };
-
-  const onGalleryScroll = (event) => {
-    const el = event.currentTarget;
-    const next = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
-    setSlide(next);
-  };
-
-  const related = products.filter((item) => item.id !== product.id);
-  const specs = specsFor(product);
-  const faqs = faqsFor(product);
-  const badges = [
-    "Smokeless",
-    LPG_SAVINGS_CLAIM,
-    "ISO Certified Company",
-    "1-year warranty",
-    "Free demo",
-  ];
-
-  return (
-    <article className="bg-[#10060a] pb-28 text-[#fff8f2] md:pb-16">
-      <div className="mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-8">
-        <div className="[&_a]:text-[#ffc14d] [&_ol]:text-[#f6e4d4] [&_span]:text-[#f6e4d4]">
-          <Breadcrumbs />
-        </div>
-
-        <div className="mt-4 grid items-start gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
-          <div>
-            <div className="relative aspect-square overflow-hidden rounded-[1.6rem] bg-[radial-gradient(circle_at_50%_58%,rgba(255,120,32,0.4),transparent_62%),linear-gradient(180deg,#3a140e,#12070a)] ring-1 ring-white/15">
-              <div
-                aria-hidden="true"
-                className="year-end-orb pointer-events-none absolute inset-10 rounded-full bg-[radial-gradient(circle,rgba(255,120,32,0.45),transparent_68%)]"
-              />
-              <div
-                ref={scrollerRef}
-                onScroll={onGalleryScroll}
-                className="scrollbar-hide absolute inset-3 z-10 flex snap-x snap-mandatory overflow-x-auto"
-              >
-                {slides.map((item) => (
-                  <div key={item.id} className="relative h-full min-w-full shrink-0 snap-center">
-                    {item.type === "image" && (
-                      <Image
-                        src={item.src}
-                        alt={`${product.model} smokeless wood gasifier stove`}
-                        fill
-                        priority
-                        sizes="(max-width: 1024px) 100vw, 560px"
-                        className="object-contain"
-                      />
-                    )}
-                    {item.type === "empty" && (
-                      <div className="flex h-full items-center justify-center font-mono text-4xl text-[#ffc14d]">
-                        {product.model}
-                      </div>
-                    )}
-                    {item.type === "video" &&
-                      (playVideo ? (
-                        <iframe
-                          title={`${product.name} demonstration`}
-                          src={`https://www.youtube.com/embed/${item.videoId}?autoplay=1`}
-                          className="h-full w-full rounded-2xl"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setPlayVideo(true)}
-                          className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-2xl border border-white/15 bg-black/35 text-white"
-                        >
-                          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ffc14d] text-lg text-[#1a0b08]">
-                            ▶
-                          </span>
-                          Watch the {product.model} demo
-                        </button>
-                      ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {slides.length > 1 && (
-              <div className="mt-3 flex items-center justify-center gap-3">
-                <div className="flex gap-2" role="tablist" aria-label="Gallery">
-                  {slides.map((item, index) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={slide === index}
-                      aria-label={item.type === "video" ? "Demo video" : "Stove photo"}
-                      onClick={() => goTo(index)}
-                      className={`h-2.5 rounded-full transition-[width] ${
-                        slide === index ? "w-6 bg-[#ffc14d]" : "w-2.5 bg-white/35"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  {slides.map((item, index) => (
-                    <button
-                      key={`${item.id}-thumb`}
-                      type="button"
-                      onClick={() => goTo(index)}
-                      className={`rounded-lg px-2 py-1 text-xs font-semibold ${
-                        slide === index
-                          ? "bg-[#ffc14d] text-[#1a0b08]"
-                          : "border border-white/20 text-[#f6e4d4]"
-                      }`}
-                    >
-                      {item.type === "video" ? "Video" : "Photo"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="product-rise">
-            <p className="text-[0.7rem] font-semibold tracking-[0.22em] text-[#ffc14d] uppercase">
-              Parampara India
-            </p>
-            <h1 className="mt-2 text-4xl font-semibold tracking-tight text-white md:text-5xl">
-              {product.model}
-            </h1>
-            <p className="mt-2 text-base text-[#f6e4d4]">
-              {product.suitableFor}
-              {product.capacityLabel ? ` · ${product.capacityLabel}` : ""}
-            </p>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#fff8f2]">
-              {product.description}
-            </p>
-
-            {onSale && (
-              <p className="mt-4 w-fit rounded-full border border-[#ffc14d]/40 bg-[#ffc14d]/10 px-3 py-1 text-xs font-semibold text-[#ffe7b0]">
-                Year-End Sale · till 31 Dec
-              </p>
-            )}
-
-            <p className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-1">
-              <span className="text-4xl font-semibold tracking-tight text-[#fff1c9] tabular-nums">
-                {formatInr(price)}
-              </span>
-              {onSale && (
-                <s className="mb-1 text-lg text-[#f6e4d4] tabular-nums">{formatInr(regular)}</s>
-              )}
-              <span className="mb-1 text-sm text-[#f6e4d4]">incl. GST</span>
-            </p>
-            {onSale && (
-              <p className="mt-2 w-fit rounded-full border border-[#ffc14d]/35 bg-[#ffc14d]/10 px-2.5 py-1 text-xs font-semibold text-[#ffd98a]">
-                Save {formatInr(yearEndSavings(offer))} · -{yearEndPercentOff(offer)}%
-              </p>
-            )}
-
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {badges.map((badge) => (
-                <li
-                  key={badge}
-                  className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#fff1c9]"
-                >
-                  {badge}
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-6 hidden gap-3 md:flex">
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  trackWhatsappClick(PRIMARY_WHATSAPP_NUMBER, message, {
-                    source: "product_detail_page",
-                    product_id: product.id,
-                    product_name: product.name,
-                  })
-                }
-                className="year-end-cta inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#ffc14d] px-5 text-sm font-semibold text-[#1a0b08]"
-              >
-                <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
-                Book Free Demo
-              </a>
-              <a
-                href={callHref}
-                onClick={() =>
-                  trackCTAClick("call", PHONES[0].tel, { source: "product_detail_page" })
-                }
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-white"
-              >
-                <FaPhoneAlt className="h-4 w-4" aria-hidden="true" />
-                Call
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <Reveal className="mt-12">
-          <h2 className="text-2xl font-semibold text-white">Specifications</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-            {specs.map((spec) => (
-              <div
-                key={spec.label}
-                className="rounded-2xl border border-white/12 bg-white/[0.04] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
-              >
-                <dt className="text-[11px] tracking-wide text-[#f6e4d4] uppercase">{spec.label}</dt>
-                <dd className="mt-1 text-sm font-semibold text-white">{spec.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 text-sm leading-relaxed text-[#f6e4d4]">{WARRANTY_AND_BLOWER_CARE}</p>
-        </Reveal>
-
-        <Reveal className="mt-12">
-          <h2 className="text-2xl font-semibold text-white">How it works</h2>
-          <p className="mt-2 max-w-2xl text-sm text-[#f6e4d4]">
-            Wood gasification, smokeless. No smoke in the kitchen.
-          </p>
-          <ol className="scrollbar-hide mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-4 md:overflow-visible">
-            {STEPS.map((step, index) => (
-              <li
-                key={step.title}
-                className="w-[78%] shrink-0 snap-center rounded-2xl border border-white/12 bg-white/[0.04] p-4 md:w-auto"
-                style={{ animationDelay: `${index * 80}ms` }}
-              >
-                <span className="font-mono text-sm text-[#ffc14d]">0{index + 1}</span>
-                <h3 className="mt-2 font-semibold text-white">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#f6e4d4]">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </Reveal>
-
-        <Reveal className="mt-12">
-          <h2 className="text-2xl font-semibold text-white">Fuel savings</h2>
-          <p className="mt-2 text-sm text-[#f6e4d4]">{LPG_SAVINGS_CLAIM} versus LPG.</p>
-          <div className="mt-4 overflow-hidden rounded-3xl bg-white text-gray-900">
-            <SavingsCalculator
-              sectionId="product-savings"
-              title={`Savings with the ${product.model}`}
-              subtitle="Monthly savings compared to LPG usage"
-              model={product.model}
+        {/* Top Fold: Gallery + Enquiry/Purchase Panel */}
+        <div className="mt-8 grid gap-10 lg:grid-cols-12">
+          {/* Left: Gallery & Video */}
+          <div className="space-y-6 lg:col-span-6">
+            <ProductVideoDemo
+              title={`${product.name} Demonstration`}
+              ytVideoId={product.ytShorts}
+              videoSrc={product.video}
+              posterImage={product.image}
+              caption={`Product demonstration for ${product.name}`}
             />
           </div>
-        </Reveal>
 
-        <Reveal className="mt-12">
-          <h2 className="text-2xl font-semibold text-white">Questions</h2>
-          <div className="mt-4 grid gap-3">
-            {faqs.map((item) => (
-              <details
-                key={item.q}
-                className="group rounded-2xl border border-white/12 bg-white/[0.04] p-4"
-              >
-                <summary className="cursor-pointer list-none text-base font-semibold text-white">
-                  {item.q}
-                  <span className="float-right text-[#ffc14d] group-open:rotate-180">▾</span>
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-[#f6e4d4]">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </Reveal>
-
-        <Reveal className="mt-12">
-          <h2 className="text-2xl font-semibold text-white">Other models</h2>
-          <div className="scrollbar-hide mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3">
-            {related.map((item, index) => (
-              <div key={item.id} className="w-[84%] shrink-0 snap-center md:w-auto">
-                <SaleProductCard product={item} saleActive={saleActive} listIndex={index} />
+          {/* Right: Title, Price, Specs, CTAs */}
+          <div className="lg:col-span-6">
+            <div className="rounded-xl border border-stone-200 bg-white p-6 md:p-8">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-orange-100 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-orange-800">
+                  Model {product.model}
+                </span>
+                <span className="rounded-md bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-700">
+                  {product.availabilityLabel}
+                </span>
               </div>
-            ))}
-          </div>
-        </Reveal>
 
-        <Reveal className="mt-12 rounded-3xl border border-white/12 bg-white/[0.04] p-5">
-          <h2 className="text-xl font-semibold text-white">Talk to Parampara India</h2>
-          <ul className="mt-3 space-y-2 text-sm text-[#f6e4d4]">
-            {PHONES.map((phone) => (
-              <li key={phone.tel}>
-                <a className="underline-offset-4 hover:underline" href={`tel:${phone.tel}`}>
-                  {phone.display}
-                </a>
-              </li>
-            ))}
-            <li>
-              <a className="underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
-                {CONTACT_EMAIL}
-              </a>
-            </li>
-            <li>
+              <h1 className="mt-3 text-2xl font-bold text-stone-900 md:text-4xl">
+                {product.name}
+              </h1>
+
+              <div className="mt-3 flex flex-wrap items-baseline gap-3">
+                <p className="text-2xl font-bold text-stone-900">
+                  {product.priceLabel}
+                </p>
+                {product.discountLabel && product.originalPrice > product.price && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-base text-stone-400 line-through">
+                      ₹{product.originalPrice.toLocaleString("en-IN")}
+                    </span>
+                    <span className="rounded-md bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">
+                      Year-End Sale: {product.discountLabel} · Save ₹{product.offerSavings.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <p className="mt-3 text-sm leading-relaxed text-stone-600 md:text-base">
+                {product.description}
+              </p>
+
+              {/* Key Highlights */}
+              <dl className="mt-6 grid grid-cols-2 gap-3 rounded-xl bg-stone-50 p-4 text-sm">
+                <div>
+                  <dt className="text-xs text-stone-500">Cooking Capacity</dt>
+                  <dd className="mt-0.5 font-semibold text-stone-900">{product.capacityLabel}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-stone-500">Suitable For</dt>
+                  <dd className="mt-0.5 font-semibold text-stone-900">{product.suitableFor}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-stone-500">Build Material</dt>
+                  <dd className="mt-0.5 font-semibold text-stone-900">{product.specs.material}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-stone-500">Operating Temperature</dt>
+                  <dd className="mt-0.5 font-semibold text-stone-900">{product.specs.temperature}</dd>
+                </div>
+              </dl>
+
+              {/* Primary CTAs */}
+              <div className="mt-6 space-y-3">
+                {product.purchasableOnline ? (
+                  <>
+                    <a
+                      href={buyWhatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#16A34A] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#15803D]"
+                    >
+                      <FaWhatsapp className="h-5 w-5" />
+                      Buy on WhatsApp
+                    </a>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Link
+                        href={`/contact?model=${product.model}`}
+                        className="inline-flex items-center justify-center rounded-lg bg-orange-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-orange-800"
+                      >
+                        Enquire Now
+                      </Link>
+                      <a
+                        href={availabilityWhatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-5 py-3 text-sm font-semibold text-stone-900 transition-colors hover:bg-stone-50"
+                      >
+                        Check Availability
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Link
+                        href={`/commercial?model=${product.model}`}
+                        className="inline-flex items-center justify-center rounded-lg bg-orange-700 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-orange-800"
+                      >
+                        Request a Quote
+                      </Link>
+                      <Link
+                        href={`/commercial?model=${product.model}&intent=demo`}
+                        className="inline-flex items-center justify-center rounded-lg bg-stone-900 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-stone-800"
+                      >
+                        Book a Free Demonstration
+                      </Link>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <a
+                        href={quoteWhatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#16A34A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#15803D]"
+                      >
+                        <FaWhatsapp className="h-4 w-4" />
+                        WhatsApp Enquiry
+                      </a>
+                      <a
+                        href={`tel:${primaryPhone.tel}`}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-5 py-3 text-sm font-semibold text-stone-900 transition-colors hover:bg-stone-50"
+                      >
+                        <Phone className="h-4 w-4" />
+                        Speak to a Sales Expert
+                      </a>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Technical Specifications Table */}
+              <div className="mt-8 border-t border-stone-200 pt-6">
+                <h2 className="text-base font-bold text-stone-900">Technical Specifications</h2>
+                <dl className="mt-3 divide-y divide-stone-100 text-sm">
+                  <div className="grid grid-cols-3 gap-2 py-2.5">
+                    <dt className="text-stone-500">Technology</dt>
+                    <dd className="col-span-2 font-medium text-stone-900">{product.specs.technology}</dd>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 py-2.5">
+                    <dt className="text-stone-500">Dimensions</dt>
+                    <dd className="col-span-2 font-medium text-stone-900">{product.specs.dimensions}</dd>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 py-2.5">
+                    <dt className="text-stone-500">Fuel Requirements</dt>
+                    <dd className="col-span-2 font-medium text-stone-900">{product.specs.fuel}</dd>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 py-2.5">
+                    <dt className="text-stone-500">Blower Specs</dt>
+                    <dd className="col-span-2 font-medium text-stone-900">{product.specs.blower}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Package Contents */}
+              <div className="mt-6 border-t border-stone-200 pt-6">
+                <h2 className="text-base font-bold text-stone-900">Package Contents</h2>
+                <ul className="mt-3 space-y-2 text-sm text-stone-700">
+                  {product.specs.packageContents.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Warranty & Delivery */}
+              <div className="mt-6 space-y-3 border-t border-stone-200 pt-6">
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-stone-800">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                  <div>
+                    <strong className="block text-stone-900">Warranty &amp; Blower Care</strong>
+                    {product.specs.warranty}
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 rounded-lg border border-stone-200 bg-stone-50 p-4 text-xs leading-relaxed text-stone-700">
+                  <Truck className="mt-0.5 h-4 w-4 shrink-0 text-stone-700" />
+                  <div>
+                    <strong className="block text-stone-900">Delivery &amp; Ordering</strong>
+                    {product.specs.deliveryInfo}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Customer Proof & FAQ */}
+        <div className="mt-14 grid gap-8 lg:grid-cols-12">
+          <div className="rounded-xl border border-stone-200 bg-white p-6 lg:col-span-5">
+            <h2 className="text-lg font-bold text-stone-900">
+              Customer Proof &amp; Live Demonstrations
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-stone-600">
+              We do not publish unverified reviews. You can watch real demonstration
+              footage on our{" "}
+              <Link href="/videos" className="font-semibold text-orange-700 hover:underline">
+                Videos page
+              </Link>{" "}
+              or visit our Bengaluru showroom to see the {product.model} tested live
+              before ordering.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-stone-200 bg-white p-6 lg:col-span-7">
+            <h2 className="text-lg font-bold text-stone-900">
+              Frequently Asked Questions
+            </h2>
+            <div className="mt-4 space-y-3">
+              {faqs.slice(0, 4).map((faq) => (
+                <details
+                  key={faq.id}
+                  className="rounded-lg border border-stone-200 bg-stone-50 p-3.5"
+                >
+                  <summary className="cursor-pointer text-sm font-semibold text-stone-900">
+                    {faq.question}
+                  </summary>
+                  <p className="mt-2 text-xs leading-relaxed text-stone-600">{faq.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Related Products */}
+        {relatedProducts.length > 0 && (
+          <div className="mt-14">
+            <h2 className="text-2xl font-bold text-stone-900">Related Stove Models</h2>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedProducts.map((rel) => (
+                <ProductCard key={rel.id} product={rel} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Savings Calculator */}
+      <div className="mt-16">
+        <SavingsCalculator
+          sectionId="product-savings"
+          title={`Estimate Fuel Savings with ${product.name}`}
+          defaultModel={product.model}
+        />
+      </div>
+
+      {/* Mobile Sticky WhatsApp / Quote CTA */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 p-3 backdrop-blur md:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-stone-500">{product.model}</p>
+            <p className="text-sm font-bold text-stone-900">
+              ₹{product.price.toLocaleString("en-IN")}
+            </p>
+          </div>
+          {product.purchasableOnline ? (
+            <a
+              href={buyWhatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#16A34A] px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              <FaWhatsapp className="h-4 w-4" />
+              Buy on WhatsApp
+            </a>
+          ) : (
+            <div className="flex flex-1 items-center gap-2">
+              <Link
+                href={`/commercial?model=${product.model}`}
+                className="flex-1 rounded-lg bg-orange-700 px-3 py-2.5 text-center text-sm font-semibold text-white"
+              >
+                Request Quote
+              </Link>
               <a
-                className="underline-offset-4 hover:underline"
-                href="https://www.instagram.com/indiaparampara"
+                href={quoteWhatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="WhatsApp Enquiry"
+                className="inline-flex items-center justify-center rounded-lg bg-[#16A34A] p-2.5 text-white"
               >
-                @indiaparampara
+                <FaWhatsapp className="h-5 w-5" />
               </a>
-            </li>
-          </ul>
-          <Link
-            href="/products"
-            className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[#ffc14d]"
-          >
-            All models
-          </Link>
-        </Reveal>
-      </div>
-
-      <div
-        data-sticky-cta=""
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#10060a]/92 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
-      >
-        <div className="mx-auto flex max-w-lg gap-2">
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() =>
-              trackWhatsappClick(PRIMARY_WHATSAPP_NUMBER, message, {
-                source: "product_detail_sticky",
-                product_id: product.id,
-              })
-            }
-            className="year-end-cta inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#ffc14d] px-4 text-sm font-semibold text-[#1a0b08]"
-          >
-            <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
-            Book Free Demo
-          </a>
-          <a
-            href={callHref}
-            onClick={() =>
-              trackCTAClick("call", PHONES[0].tel, { source: "product_detail_sticky" })
-            }
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/30 px-4 text-sm font-semibold text-white"
-          >
-            <FaPhoneAlt className="h-4 w-4" aria-hidden="true" />
-            Call
-          </a>
+            </div>
+          )}
         </div>
       </div>
-    </article>
+    </section>
   );
 }

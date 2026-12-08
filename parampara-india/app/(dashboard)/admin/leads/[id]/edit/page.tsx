@@ -27,6 +27,15 @@ export default async function EditLeadPage({
             status: lead.status as any,
             source: lead.source as any,
             assignedTo: lead.assignedTo || "",
+            customerType: (lead.customerType as any) || "DOMESTIC",
+            businessName: lead.businessName || "",
+            city: lead.city || "",
+            interestedProduct: lead.interestedProduct || "",
+            followUpNotes: lead.followUpNotes || "",
+            finalProduct: lead.finalProduct || "",
+            quantity: lead.quantity || undefined,
+            actualSellingPrice: lead.actualSellingPrice || undefined,
+            salesChannel: lead.salesChannel || "",
           }}
         />
       </div>

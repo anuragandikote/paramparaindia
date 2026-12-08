@@ -1,13 +1,13 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireCrmSession } from "@/lib/auth";
 import { enquiryService } from "@/services/enquiry.service";
 import { SuccessResponse, ErrorResponse } from "@/lib/api-response";
 import { handleApiError } from "@/lib/error-handler";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await auth();
-    if (!session?.user) return ErrorResponse({ message: "Unauthorized", status: 401 });
+    const session = await requireCrmSession();
+    if (!session) return ErrorResponse({ message: "Unauthorized", status: 401 });
 
     const { id } = await params;
     const enquiry = await enquiryService.getById(id);
@@ -19,8 +19,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await auth();
-    if (!session?.user) return ErrorResponse({ message: "Unauthorized", status: 401 });
+    const session = await requireCrmSession();
+    if (!session) return ErrorResponse({ message: "Unauthorized", status: 401 });
 
     const { id } = await params;
     const body = await request.json();
@@ -33,8 +33,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await auth();
-    if (!session?.user) return ErrorResponse({ message: "Unauthorized", status: 401 });
+    const session = await requireCrmSession();
+    if (!session) return ErrorResponse({ message: "Unauthorized", status: 401 });
 
     const { id } = await params;
     await enquiryService.delete(id);

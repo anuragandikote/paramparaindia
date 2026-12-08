@@ -1,4 +1,4 @@
-import { PRIMARY_WHATSAPP_NUMBER } from "@/data/site";
+import { PRIMARY_WHATSAPP_NUMBER, SITE_URL } from "@/data/site";
 
 export type WhatsAppPage =
   | "home"
@@ -21,6 +21,41 @@ type WhatsAppLinkOptions = {
 
 export function productInterestMessage(model: string) {
   return `Hi, I'm interested in the ${model} stove`;
+}
+
+export function buildProductPurchaseMessage(product: {
+  id: string;
+  model: string;
+  name: string;
+  priceLabel: string;
+  purchasableOnline?: boolean;
+}, intent: "purchase" | "availability" | "quote" = "purchase") {
+  const productUrl = `${SITE_URL}/products/${product.id}`;
+
+  if (intent === "availability") {
+    return `Hello Parampara India, I would like to check availability and dispatch timeline for the ${product.name} (Model: ${product.model}, Price: ${product.priceLabel}). Product link: ${productUrl}`;
+  }
+
+  if (intent === "quote" || product.purchasableOnline === false) {
+    return `Hello Parampara India, I would like a commercial quotation and demonstration details for the ${product.name} (Model: ${product.model}, Listed Price: ${product.priceLabel}). Product link: ${productUrl}`;
+  }
+
+  return `Hello Parampara India, I am interested in purchasing the ${product.name} (Model: ${product.model}, Price: ${product.priceLabel}). Product link: ${productUrl}. Please share availability, delivery charges and ordering details.`;
+}
+
+export function getProductWhatsAppLink(
+  product: {
+    id: string;
+    model: string;
+    name: string;
+    priceLabel: string;
+    purchasableOnline?: boolean;
+  },
+  intent: "purchase" | "availability" | "quote" = "purchase",
+  phone: string = PRIMARY_WHATSAPP_NUMBER
+) {
+  const text = buildProductPurchaseMessage(product, intent);
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
 export function getWhatsAppLink({

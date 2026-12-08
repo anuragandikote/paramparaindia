@@ -1,34 +1,40 @@
-"use client";
-
-import GoogleMap from "@/common/googleMaps";
-import HomeHero from "@/components/home/homeHero";
-import HowItWorks from "@/components/home/howItWorks";
-import IndustriesSection from "@/components/home/industriesSection";
+import YearEndSaleBanner from "@/components/home/YearEndSaleBanner";
+import Banner from "@/components/home/banner";
+import CustomerSegmentation from "@/components/home/CustomerSegmentation";
 import ProductsPreview from "@/components/home/productsPreview";
+import HowItWorks from "@/components/home/howItWorks";
 import SavingsCalculator from "@/components/home/savingsCalculator";
-import StoveModelSelector from "@/components/home/stoveModelSelector";
-import { useEffect } from "react";
-import { trackCustom } from "@/lib/gtag";
+import IndustriesSection from "@/components/home/industriesSection";
+import CustomerStories from "@/components/home/CustomerStories";
+import WhyParampara from "@/components/home/WhyParampara";
+import HomeFaq from "@/components/home/HomeFaq";
+import FinalCta from "@/components/home/FinalCta";
+
+export const revalidate = 3600;
+
+export const metadata = {
+  title: "Parampara India | Wood Gasifier Stoves for Homes & Commercial Kitchens",
+  description:
+    "Discover Parampara Wood Gasifier Stoves manufactured in Bengaluru for homes, hotels, temples, hostels, caterers, and commercial kitchens across India.",
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default function HomePage() {
-  useEffect(() => {
-    // Track website landed event when home page loads
-    trackCustom("website_landed", {
-      page_type: "home",
-      landing_timestamp: new Date().toISOString(),
-      user_agent: typeof window !== "undefined" ? window.navigator.userAgent : "unknown",
-    });
-  }, []);
-
   return (
-    <section className="section">
-      <HomeHero />
+    <>
+      <YearEndSaleBanner />
+      <Banner />
+      <CustomerSegmentation />
       <ProductsPreview />
-      <GoogleMap />
-      <IndustriesSection />
       <HowItWorks />
       <SavingsCalculator />
-      <StoveModelSelector />
-    </section>
+      <IndustriesSection />
+      <CustomerStories />
+      <WhyParampara />
+      <HomeFaq />
+      <FinalCta />
+    </>
   );
 }

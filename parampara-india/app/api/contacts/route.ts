@@ -1,13 +1,13 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireCrmSession } from "@/lib/auth";
 import { contactService } from "@/services/contact.service";
 import { SuccessResponse, ErrorResponse, PaginatedResponse } from "@/lib/api-response";
 import { handleApiError } from "@/lib/error-handler";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
-    if (!session?.user) return ErrorResponse({ message: "Unauthorized", status: 401 });
+    const session = await requireCrmSession();
+    if (!session) return ErrorResponse({ message: "Unauthorized", status: 401 });
 
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1");
@@ -34,8 +34,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
-    if (!session?.user) return ErrorResponse({ message: "Unauthorized", status: 401 });
+    const session = await requireCrmSession();
+    if (!session) return ErrorResponse({ message: "Unauthorized", status: 401 });
 
     const body = await request.json();
     const contact = await contactService.create({

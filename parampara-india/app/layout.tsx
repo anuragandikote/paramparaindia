@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { Providers } from "@/components/common/providers";
+import AnalyticsScripts from "@/components/analytics/AnalyticsScripts";
+import { RouteProgressBar } from "@/components/common/RouteProgressBar";
 import {
   ADDRESS,
   CONTACT_EMAIL,
-  LPG_SAVINGS_CLAIM,
   PHONES,
   SITE_NAME,
   SITE_URL,
@@ -23,69 +25,54 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Parampara India | Wood Gasifier Stoves",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Parampara India | Wood Gasifier Stoves for Homes & Commercial Kitchens",
+    template: "%s | Parampara India",
+  },
   description:
-    `Parampara India manufactures high-efficiency commercial and industrial wood gasifier stoves for hotels, industries, temples, and large kitchens. ${LPG_SAVINGS_CLAIM}.`,
+    "Parampara India manufactures forced-air wood gasifier stoves in Bengaluru for homes, hotels, temples, hostels, caterers, and commercial kitchens across India.",
   keywords: [
     "wood gasifier stove",
+    "wood gasifier stove price",
     "commercial wood gasifier stove",
-    "industrial cooking stove",
-    "LPG alternative for hotels",
+    "smokeless wood stove",
+    "wood gasifier stove manufacturer India",
+    "commercial cooking stove",
+    "wood stove for hotels",
+    "LPG alternative for commercial kitchens",
+    "industrial wood-fired stove",
+    "wood gasifier stove for home",
     "Parampara India",
   ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: "Parampara India | Wood Gasifier Stoves",
+    description:
+      "Smarter cooking and lower fuel expenditure with forced-air wood gasifier stoves manufactured in Bengaluru, delivered across India.",
+    images: [
+      {
+        url: "/images/banner/website-banner.webp",
+        width: 1200,
+        height: 630,
+        alt: "Parampara India Wood Gasifier Stove",
+      },
+    ],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-white text-gray-900`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-white text-stone-900`}
       >
-        {/* Google Analytics */}
-        <Script
-          id="google-analytics"
-          strategy="afterInteractive"
-          src="https://www.googletagmanager.com/gtag/js?id=G-2LB5XHEMS7"
-        />
-        <Script
-          id="google-analytics-config"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-2LB5XHEMS7', {
-                page_title: document.title,
-                page_location: window.location.href
-              });
-            `,
-          }}
-        />
-
-        {/* Pageview Tracking Script */}
-        <Script
-          id="pageview-tracking"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              let currentPath = window.location.pathname;
-              const observer = new MutationObserver(() => {
-                if (window.location.pathname !== currentPath) {
-                  currentPath = window.location.pathname;
-                  if (window.gtag) {
-                    gtag('config', 'G-2LB5XHEMS7', {
-                      page_path: currentPath,
-                      page_title: document.title
-                    });
-                  }
-                }
-              });
-              observer.observe(document.body, { childList: true, subtree: true });
-            `,
-          }}
-        />
-
         {/* Organization Schema */}
         <Script
           id="organization-schema"
@@ -97,10 +84,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               "@type": "Organization",
               name: SITE_NAME,
               url: SITE_URL,
-              logo: `${SITE_URL}/logo.png`,
+              logo: `${SITE_URL}/images/logo.png`,
               email: CONTACT_EMAIL,
               description:
-                "Manufacturer of commercial and industrial wood gasifier stoves for hotels, industries, temples and large kitchens in India.",
+                "Manufacturer of domestic, semi-commercial, and commercial wood gasifier stoves in Bengaluru, Karnataka, India.",
               address: {
                 "@type": "PostalAddress",
                 streetAddress: ADDRESS.streetAddress,
@@ -115,6 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 telephone: phone.tel,
                 contactType: "Sales",
                 email: CONTACT_EMAIL,
+                areaServed: "IN",
               })),
               sameAs: [
                 "https://www.instagram.com/indiaparampara",
@@ -123,7 +111,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }),
           }}
         />
-        <Providers>{children}</Providers>
+        <Providers>
+          <Suspense fallback={null}>
+            <RouteProgressBar />
+          </Suspense>
+          <AnalyticsScripts />
+          {children}
+        </Providers>
       </body>
     </html>
   );
