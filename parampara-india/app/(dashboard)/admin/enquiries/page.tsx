@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { auth } from "@/lib/auth";
 import { enquiryService } from "@/services/enquiry.service";
 import { PageHeader } from "@/components/common/page-header";
 import { SearchBar } from "@/components/common/search-bar";
@@ -24,7 +23,6 @@ export default async function EnquiriesPage({
 }: {
   searchParams: Promise<{ page?: string; search?: string }>;
 }) {
-  const session = await auth();
   const params = await searchParams;
   const page = parseInt(params.page || "1");
   const search = params.search || undefined;
@@ -33,7 +31,6 @@ export default async function EnquiriesPage({
     page,
     limit: 20,
     search,
-    userId: (session!.user as any).id,
   });
 
   return (

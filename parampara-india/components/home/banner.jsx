@@ -1,84 +1,81 @@
 import Link from "next/link";
-import { FaWhatsapp } from "react-icons/fa";
-import Marquee from "../ui/marquee";
-import { getWhatsAppLink } from "@/common/getWhatsappLink";
-import { LPG_SAVINGS_CLAIM } from "@/data/site";
+import Image from "next/image";
+import { ArrowRight, MapPin, ShieldCheck, Truck } from "lucide-react";
 import { STARTING_PRICE_LABEL } from "@/data/products";
 
 export default function Banner() {
   return (
-    <section className="relative bg-white z-51">
-      {/* Container */}
-      <div className="relative container mx-auto px-4 py-12 md:py-14 flex flex-col-reverse md:flex-row items-center justify-between gap-8">
+    <section className="border-b border-stone-200 bg-[#FAF7F2]">
+      <div className="container mx-auto grid items-center gap-10 px-4 py-12 md:grid-cols-12 md:px-8 md:py-20">
+        <div className="md:col-span-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3.5 py-1 text-xs font-semibold text-orange-800">
+            <span>Manufactured in Bengaluru</span>
+            <span className="text-stone-300">·</span>
+            <span>PAN India Delivery</span>
+          </div>
 
-        {/* Left Text Column */}
-        <div className="w-full md:w-1/2 flex flex-col gap-4 md:gap-6 text-left md:text-left">
-          {/* H1 */}
-          <h1 className="text-xl sm:text-4xl md:text-5xl font-bold leading-snug text-gray-900">
-            India’s Trusted Commercial Wood Gasifier Stove Manufacturer
+          <h1 className="mt-5 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl lg:text-5xl lg:leading-[1.12]">
+            Smarter Cooking. Lower Fuel Costs. Built for India.
           </h1>
 
-          {/* Supporting Text */}
-          <p className="text-base sm:text-lg text-gray-700">
-            Parampara India designs and manufactures high-efficiency - domestic, commercial wood gasifier stoves for hotels, hostels, temples, industries, and large kitchens. Our clean-combustion technology helps businesses reduce LPG dependency while maintaining fast, consistent cooking performance.          </p>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-700 sm:text-lg">
+            Discover Parampara Wood Gasifier Stoves for homes, hotels, temples,
+            hostels and commercial kitchens.
+          </p>
 
-          {/* USPs / Badges */}
-          <ul className="flex gap-3 sm:gap-1 overflow-x-auto px-1 justify-start md:justify-start text-sm font-normal scrollbar-hide snap-x snap-mandatory">
-            <li className="shrink-0 snap-center rounded-lg border border-gray-400 px-4 py-2 text-gray-900 font-bold">
-              {LPG_SAVINGS_CLAIM}
-            </li>
-            <li className="shrink-0 snap-center rounded-lg border border-gray-400 px-4 py-2 text-gray-900 font-bold">
-              {STARTING_PRICE_LABEL}
-            </li>
-            <li className="shrink-0 snap-center rounded-lg border border-gray-400 px-4 py-2 text-gray-900 font-bold">
-              Clean-Combustion Wood Gasifier Technology
-            </li>
-            <li className="shrink-0 snap-center rounded-lg border border-gray-400 px-4 py-2 text-gray-900 font-bold">
-              Heavy-Duty Cast Iron Commercial Build
-            </li>
-          </ul>
-
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row justify-center md:justify-start gap-4 mt-4 sm:mt-6">
-            <Link
-              href="/quiz"
-              className="rounded-md text-center px-6 py-3 text-white font-semibold bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 transition-all transform hover:-translate-y-0.5"
-            >
-              🚀 Find My Perfect Stove
-            </Link>
-
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href="/products"
-              className="rounded-md text-center px-6 py-3 text-white font-semibold bg-orange-700 hover:bg-red-600 transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-orange-800"
             >
-              View All Products
+              Explore Our Stoves
+              <ArrowRight className="h-4 w-4" />
             </Link>
-
-            <a
-              href={getWhatsAppLink({ page: "home" })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#25D366] px-6 py-3 font-semibold text-white hover:bg-[#1EBE5D] transition-colors"
+            <Link
+              href="/commercial"
+              className="inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-6 py-3.5 text-sm font-semibold text-stone-900 transition-colors hover:bg-stone-50"
             >
-              <FaWhatsapp className="h-5 w-5" />
-              Talk to a Gasifier Expert
-            </a>
+              Request a Commercial Demo
+            </Link>
           </div>
-          <p>Serving homes, hotels, cloud kitchens, hostels, temples & industrial kitchens across India.</p>
+
+          <div className="mt-8 grid grid-cols-1 gap-3 border-t border-stone-200/80 pt-6 text-xs text-stone-700 sm:grid-cols-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-orange-700" />
+              <span className="font-medium">{STARTING_PRICE_LABEL}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-orange-700" />
+              <span className="font-medium">Live Demos at Bengaluru Showroom</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Truck className="h-4 w-4 shrink-0 text-orange-700" />
+              <span className="font-medium">Domestic &amp; Commercial Models</span>
+            </div>
+          </div>
         </div>
 
-        {/* Right Image Column */}
-        <div className="w-full md:w-2/5 flex justify-center md:justify-end">
-          <img
-            src="/images/banner/website-banner.webp"
-            alt="Commercial wood gasifier stove used in Indian kitchen to reduce LPG costs"
-            loading="eager"
-            className="w-[100%] max-w-sm md:w-full md:max-w-xl h-auto rounded-xl drop-shadow-2xl object-contain"
-          />
+        <div className="md:col-span-5">
+          <div className="relative overflow-hidden rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-stone-100">
+              <Image
+                src="/images/banner/website-banner.webp"
+                alt="Parampara India Wood Gasifier Stove in operation"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 42vw"
+                className="object-cover"
+              />
+            </div>
+            <div className="mt-3 flex items-center justify-between px-1 text-xs text-stone-600">
+              <span className="font-semibold text-stone-900">
+                Forced-Air Cast-Iron Gasifier
+              </span>
+              <span>3 to 1,000+ persons</span>
+            </div>
+          </div>
         </div>
       </div>
-      <Marquee />
-
     </section>
   );
 }

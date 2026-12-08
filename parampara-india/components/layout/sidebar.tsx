@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Users, Contact, Settings, Package, BarChart3, ChevronLeft, Flame } from "lucide-react";
+import { LayoutDashboard, Users, Contact, FileText, BarChart3, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -22,12 +22,7 @@ const sidebarNavItems = [
       { title: "Contacts", href: "/admin/contacts", icon: Contact },
       { title: "Leads", href: "/admin/leads", icon: Users },
       { title: "Enquiries", href: "/admin/enquiries", icon: Users },
-    ],
-  },
-  {
-    title: "Settings",
-    items: [
-      { title: "Settings", href: "/admin/settings", icon: Settings },
+      { title: "Invoices", href: "/admin/invoices", icon: FileText },
     ],
   },
 ];

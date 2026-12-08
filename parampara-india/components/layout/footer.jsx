@@ -1,110 +1,105 @@
 import Link from "next/link";
 import { getWhatsAppLink } from "@/common/getWhatsappLink";
-import {
-  ADDRESS,
-  CONTACT_EMAIL,
-  LPG_SAVINGS_CLAIM,
-  PHONES,
-  WOOD_SAVINGS_CLAIM,
-} from "@/data/site";
-
-const FooterWaveBg = () => (
-  <svg
-    viewBox="0 0 1440 600"
-    xmlns="http://www.w3.org/2000/svg"
-    preserveAspectRatio="none"
-    className="absolute inset-0 w-full h-full z-0 rotate-180"
-  >
-    <defs>
-      <linearGradient id="footerFade" x1="0" y1="1" x2="0" y2="0">
-        <stop offset="0%" stopColor="#EDEDED" />
-        <stop offset="60%" stopColor="#f9fafb" />
-        <stop offset="100%" stopColor="#e6e6e6" />
-      </linearGradient>
-    </defs>
-
-    <path
-      d="M0,450 
-         C180,380 360,520 540,470 
-         C720,420 900,300 1080,340 
-         C1260,380 1380,450 1440,480 
-         L1440,0 L0,0 Z"
-      fill="url(#footerFade)"
-    />
-  </svg>
-);
+import { ADDRESS, CONTACT_EMAIL, PHONES } from "@/data/site";
 
 export default function Footer() {
   return (
-    <footer className="relative bg-white px-4 overflow-hidden pt-20 pb-12">
-      {/* SVG Background */}
-      <FooterWaveBg />
-
-      {/* Main Content */}
-      <div className="relative z-10 container py-8 grid gap-6 md:grid-cols-3 text-base text-gray-700">
-        {/* Business Info */}
+    <footer className="border-t border-stone-200 bg-stone-950 text-stone-300">
+      <div className="container mx-auto grid gap-10 px-4 py-14 md:grid-cols-4 md:px-8">
         <div>
-          <h3 className="font-semibold text-black">Parampara India</h3>
-          <p className="mt-2">
-            High-efficiency <strong>wood gasifier stoves</strong> for 
-            <strong> domestic, commercial, and industrial cooking</strong> in India.
+          <h3 className="text-base font-bold text-white">Parampara India</h3>
+          <p className="mt-3 text-sm leading-relaxed text-stone-400">
+            Manufacturer of forced-air wood gasifier stoves for domestic,
+            semi-commercial, and commercial kitchens across India.
           </p>
-          <p className="mt-2 font-normal">
-            📍 {ADDRESS.line}
-            <br />
+          <div className="mt-4 space-y-2 text-sm">
+            <p className="text-stone-300">{ADDRESS.line}</p>
             {PHONES.map((phone) => (
-              <span key={phone.tel}>
-                📞{" "}
-                <a href={`tel:${phone.tel}`} className="hover:underline">
+              <p key={phone.tel} className="flex flex-wrap items-center gap-2">
+                <a href={`tel:${phone.tel}`} className="text-white hover:underline">
                   {phone.display}
-                </a>{" "}
+                </a>
+                <span className="text-stone-600">·</span>
                 <a
                   href={getWhatsAppLink({ phone: phone.whatsapp, page: "contact" })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:underline"
+                  className="text-emerald-400 hover:underline"
                 >
                   WhatsApp
                 </a>
-                <br />
-              </span>
+              </p>
             ))}
-            ✉{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">
-              {CONTACT_EMAIL}
-            </a>
-          </p>
+            <p>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-white hover:underline">
+                {CONTACT_EMAIL}
+              </a>
+            </p>
+          </div>
         </div>
 
-        {/* Quick Links / Sitemap */}
         <div>
-          <h3 className="font-semibold text-black">Quick Links</h3>
-          <ul className="mt-2 space-y-1">
-            <li><Link href="/" className="hover:underline">Home</Link></li>
-            {/* <li><Link href="/products" className="hover:underline">Products</Link></li> */}
-            {/* <li><Link href="/industries" className="hover:underline">Industries</Link></li> */}
-            {/* <li><Link href="/how-it-works" className="hover:underline">How It Works</Link></li> */}
-            {/* <li><Link href="/about" className="hover:underline">About Us</Link></li> */}
-            {/* <li><Link href="/contact" className="hover:underline">Contact</Link></li> */}
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
+            Stoves &amp; Shopping
+          </h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href="/products" className="hover:text-white">All Wood Gasifier Stoves</Link></li>
+            <li><Link href="/domestic" className="hover:text-white">Domestic Stoves (W1, W1A)</Link></li>
+            <li><Link href="/commercial" className="hover:text-white">Commercial Stoves (W4, W8)</Link></li>
+            <li><Link href="/pricing" className="hover:text-white">Pricing &amp; Models</Link></li>
+            <li><Link href="/quiz" className="hover:text-white">Stove Selection Quiz</Link></li>
           </ul>
         </div>
 
-        {/* Benefits / USP */}
         <div>
-          <h3 className="font-semibold text-black">Why Choose Us</h3>
-          <ul className="mt-2 space-y-1">
-            <li>✅ <strong>{LPG_SAVINGS_CLAIM}</strong></li>
-            <li>✅ <strong>{WOOD_SAVINGS_CLAIM}</strong></li>
-            <li>✅ Clean combustion with minimal smoke</li>
-            <li>✅ Durable cast-iron build for long-term use</li>
-            <li>✅ Trusted by hotels, temples, caterers & cloud kitchens</li>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
+            Commercial Solutions
+          </h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href="/solutions/hotels" className="hover:text-white">Stoves for Hotels</Link></li>
+            <li><Link href="/solutions/temples" className="hover:text-white">Stoves for Temples</Link></li>
+            <li><Link href="/solutions/hostels" className="hover:text-white">Stoves for Hostels</Link></li>
+            <li><Link href="/lpg-cost-reduction" className="hover:text-white">LPG Cost Reduction</Link></li>
+            <li><Link href="/industries" className="hover:text-white">All Industries We Serve</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
+            Company &amp; Support
+          </h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href="/videos" className="hover:text-white">Product Demonstrations</Link></li>
+            <li><Link href="/faq" className="hover:text-white">Frequently Asked Questions</Link></li>
+            <li><Link href="/contact" className="hover:text-white">Contact &amp; Bengaluru Showroom</Link></li>
+            <li><Link href="/privacy-policy" className="hover:text-white">Privacy Policy</Link></li>
+            <li><Link href="/terms-and-conditions" className="hover:text-white">Terms &amp; Conditions</Link></li>
+            <li>
+              <a
+                href="https://www.youtube.com/@BadukinaButthi"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white"
+              >
+                YouTube Channel
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://www.instagram.com/indiaparampara"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white"
+              >
+                Instagram (@indiaparampara)
+              </a>
+            </li>
           </ul>
         </div>
       </div>
 
-      {/* Bottom */}
-      <div className="relative z-10 text-center text-xs text-gray-600 pb-4 mt-6">
-        © {new Date().getFullYear()} Parampara India. All rights reserved.
+      <div className="border-t border-stone-800 px-4 py-5 text-center text-xs text-stone-500">
+        © {new Date().getFullYear()} Parampara India, Bengaluru. All rights reserved.
       </div>
     </footer>
   );

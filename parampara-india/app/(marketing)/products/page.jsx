@@ -4,6 +4,8 @@ import { products } from "@/data/products";
 import Breadcrumbs from "@/components/common/breadcrumbNavigator";
 import ProductCard from "@/components/common/productCard";
 
+export const revalidate = 3600;
+
 export const metadata = {
   title: "Wood Gasifier Stoves for Domestic & Commercial Kitchens",
   description:
