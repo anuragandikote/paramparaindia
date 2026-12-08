@@ -11,6 +11,10 @@ export function generateStaticParams() {
   return products.map((product) => ({ id: product.id }));
 }
 
+function priced(product) {
+  return resolveModelPrice(product.model, product.price);
+}
+
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const product = getProductBySlug(id);
@@ -20,6 +24,11 @@ export async function generateMetadata({ params }) {
       title: "Product Not Found",
     };
   }
+
+  const pricing = priced(product);
+  const priceLine = pricing.onSale
+    ? `Year-end sale ${formatInr(pricing.price)} (was ${formatInr(pricing.regularPrice)}), incl. GST, till 31 December 2026.`
+    : `${formatInr(pricing.price)}, incl. GST.`;
 
   return {
     title: `${product.name} — ${product.capacityLabel}`,
