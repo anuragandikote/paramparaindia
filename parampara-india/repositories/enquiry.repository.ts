@@ -8,17 +8,42 @@ export const enquiryRepository = {
     search?: string;
     userId?: string;
     status?: EnquiryStatus;
+    category?: "ALL" | "DEALER" | "COMMERCIAL" | "GENERAL";
   }) {
-    const { page = 1, limit = 20, search, userId, status } = params;
+    const { page = 1, limit = 20, search, userId, status, category } = params;
     const skip = (page - 1) * limit;
+
+    const dealerFilter: Prisma.EnquiryWhereInput = {
+      OR: [
+        { type: "PARTNERSHIP" },
+        { source: "dealer_application" },
+        { metadata: { path: ["segment"], equals: "dealer" } },
+      ],
+    };
+
+    const commercialFilter: Prisma.EnquiryWhereInput = {
+      metadata: { path: ["segment"], equals: "commercial" },
+    };
+
+    const categoryWhere: Prisma.EnquiryWhereInput =
+      category === "DEALER"
+        ? dealerFilter
+        : category === "COMMERCIAL"
+          ? commercialFilter
+          : category === "GENERAL"
+            ? { NOT: { OR: [dealerFilter, commercialFilter] } }
+            : {};
 
     const where: Prisma.EnquiryWhereInput = {
       ...(userId && { userId }),
       ...(status && { status }),
+      ...categoryWhere,
       ...(search && {
         OR: [
           { name: { contains: search, mode: "insensitive" } },
           { email: { contains: search, mode: "insensitive" } },
+          { phone: { contains: search, mode: "insensitive" } },
+          { company: { contains: search, mode: "insensitive" } },
           { subject: { contains: search, mode: "insensitive" } },
           { message: { contains: search, mode: "insensitive" } },
         ],
@@ -31,7 +56,10 @@ export const enquiryRepository = {
         skip,
         take: limit,
         orderBy: { createdAt: "desc" },
-        include: { contact: true },
+        include: {
+          contact: true,
+          lead: { select: { id: true, status: true } },
+        },
       }),
       prisma.enquiry.count({ where }),
     ]);

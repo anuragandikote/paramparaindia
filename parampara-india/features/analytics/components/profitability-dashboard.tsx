@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, Info } from "lucide-react";
+import { Download, Info, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -116,6 +116,8 @@ export function ProfitabilityDashboard({ initialData }: { initialData: Profitabi
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
   const [loading, setLoading] = React.useState(false);
+  const [reportEmails, setReportEmails] = React.useState("");
+  const [sendingEmail, setSendingEmail] = React.useState(false);
   const [activeReport, setActiveReport] = React.useState<
     | "monthly"
     | "yearly"
@@ -147,59 +149,109 @@ export function ProfitabilityDashboard({ initialData }: { initialData: Profitabi
     }
   };
 
+  const handleSendDayEndReport = async () => {
+    setSendingEmail(true);
+    try {
+      const recipients = reportEmails
+        .split(",")
+        .map((e) => e.trim())
+        .filter(Boolean);
+
+      const res = await fetch("/api/reports/day-end", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(recipients.length > 0 ? { recipients } : {}),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.error?.message || "Failed to send day-end report");
+        return;
+      }
+      toast.success(
+        `Day-end report sent to ${json.data?.recipients?.join(", ")} via ${json.data?.provider}`
+      );
+    } catch {
+      toast.error("Network error sending day-end report");
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
   const { kpis, reports } = data;
 
   return (
     <div className="space-y-6">
-      {/* Period Filter & Methodology Disclosure */}
+      {/* Period Filter & Day-End Email */}
       <Card>
-        <CardContent className="flex flex-wrap items-end justify-between gap-4 pt-6">
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <Label className="text-xs">From Date</Label>
-              <Input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-40"
-              />
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <Label className="text-xs">From Date</Label>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              <div>
+                <Label className="text-xs">To Date</Label>
+                <Input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              <Button
+                size="sm"
+                disabled={loading}
+                onClick={() => applyFilter(startDate, endDate)}
+              >
+                {loading ? "Updating..." : "Apply Period"}
+              </Button>
+              {(startDate || endDate) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setStartDate("");
+                    setEndDate("");
+                    applyFilter("", "");
+                  }}
+                >
+                  All Time
+                </Button>
+              )}
             </div>
-            <div>
-              <Label className="text-xs">To Date</Label>
+            <div className="text-xs text-muted-foreground">
+              Reporting Period:{" "}
+              <span className="font-semibold text-foreground">
+                {data.period.startDate || "Inception"} → {data.period.endDate || "Present"}
+              </span>{" "}
+              · Based on {kpis.invoiceCount} posted (non-cancelled) invoices
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            <div className="flex flex-1 flex-wrap items-center gap-2 min-w-[260px]">
+              <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
               <Input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-40"
+                value={reportEmails}
+                onChange={(e) => setReportEmails(e.target.value)}
+                placeholder="Day-end report emails (comma-separated, or leave blank for default CRM emails)"
+                className="max-w-lg"
               />
             </div>
             <Button
               size="sm"
-              disabled={loading}
-              onClick={() => applyFilter(startDate, endDate)}
+              variant="secondary"
+              disabled={sendingEmail}
+              onClick={handleSendDayEndReport}
             >
-              {loading ? "Updating..." : "Apply Period"}
+              {sendingEmail ? "Sending..." : "Send Day-End P&L & Stock Email"}
             </Button>
-            {(startDate || endDate) && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setStartDate("");
-                  setEndDate("");
-                  applyFilter("", "");
-                }}
-              >
-                All Time
-              </Button>
-            )}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            Reporting Period:{" "}
-            <span className="font-semibold text-foreground">
-              {data.period.startDate || "Inception"} → {data.period.endDate || "Present"}
-            </span>{" "}
-            · Based on {kpis.invoiceCount} posted (non-cancelled) invoices
           </div>
         </CardContent>
       </Card>

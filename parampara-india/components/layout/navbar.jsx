@@ -23,6 +23,7 @@ const resourceNav = [
   { label: "Videos & Demos", href: "/videos" },
   { label: "Industries We Serve", href: "/industries" },
   { label: "LPG Cost Reduction", href: "/lpg-cost-reduction" },
+  { label: "Become a Dealer", href: "/become-a-dealer" },
   { label: "FAQ", href: "/faq" },
 ];
 

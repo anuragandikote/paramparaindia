@@ -8,6 +8,7 @@ export const leadService = {
     search?: string;
     userId?: string;
     status?: LeadStatus;
+    category?: "ALL" | "DEALER" | "COMMERCIAL" | "DOMESTIC";
   }) {
     return leadRepository.findMany(params);
   },

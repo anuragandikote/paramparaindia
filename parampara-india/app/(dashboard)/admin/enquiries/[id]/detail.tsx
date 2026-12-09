@@ -72,9 +72,15 @@ export function EnquiryDetailContent({ enquiry }: EnquiryDetailProps) {
   const [convertedLeadId, setConvertedLeadId] = useState<string | null>(
     enquiry.lead?.id || null
   );
-  const [source, setSource] = useState("WEBSITE");
+  const isDealer =
+    enquiry.metadata?.segment === "dealer" || enquiry.type === "PARTNERSHIP";
+  const [source, setSource] = useState(isDealer ? "DEALER" : "WEBSITE");
   const [customerType, setCustomerType] = useState(
-    enquiry.metadata?.segment === "domestic" ? "DOMESTIC" : "COMMERCIAL"
+    isDealer
+      ? "DEALER"
+      : enquiry.metadata?.segment === "domestic"
+        ? "DOMESTIC"
+        : "COMMERCIAL"
   );
   const [initialStatus, setInitialStatus] = useState("NEW");
   const [converting, setConverting] = useState(false);
@@ -256,10 +262,30 @@ export function EnquiryDetailContent({ enquiry }: EnquiryDetailProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Message</CardTitle>
+            <CardTitle>Enquiry Details &amp; Message</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="whitespace-pre-wrap text-sm">{enquiry.message}</p>
+          <CardContent className="space-y-4">
+            {enquiry.metadata &&
+              typeof enquiry.metadata === "object" &&
+              !Array.isArray(enquiry.metadata) && (
+                <div className="grid grid-cols-2 gap-2.5 rounded-lg bg-muted/40 p-3 text-xs">
+                  {Object.entries(enquiry.metadata as Record<string, unknown>)
+                    .filter(([, val]) => val !== null && val !== undefined && val !== "")
+                    .map(([key, val]) => (
+                      <div key={key}>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          {key.replace(/([A-Z])/g, " $1").trim()}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          {String(val)}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">
+              {enquiry.message}
+            </p>
           </CardContent>
         </Card>
       </div>

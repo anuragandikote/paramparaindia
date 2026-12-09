@@ -104,6 +104,7 @@ export const PUBLIC_ROUTES = [
   "/solutions/temples",
   "/solutions/hostels",
   "/industries",
+  "/become-a-dealer",
   "/contact",
   "/faq",
   "/quiz",

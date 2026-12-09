@@ -6,7 +6,8 @@ export type N8nWorkflowEvent =
   | "demo_booking_requested"
   | "quotation_followup_due"
   | "order_confirmed"
-  | "order_delivery_updated";
+  | "order_delivery_updated"
+  | "day_end_report";
 
 export interface N8nWebhookPayload {
   event: N8nWorkflowEvent;

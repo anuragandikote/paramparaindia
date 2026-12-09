@@ -8,18 +8,32 @@ export const leadRepository = {
     search?: string;
     userId?: string;
     status?: LeadStatus;
+    category?: "ALL" | "DEALER" | "COMMERCIAL" | "DOMESTIC";
   }) {
-    const { page = 1, limit = 20, search, userId, status } = params;
+    const { page = 1, limit = 20, search, userId, status, category } = params;
     const skip = (page - 1) * limit;
+
+    const categoryWhere: Prisma.LeadWhereInput =
+      category === "DEALER"
+        ? { OR: [{ customerType: "DEALER" }, { source: "DEALER" }] }
+        : category === "COMMERCIAL"
+          ? { OR: [{ customerType: "COMMERCIAL" }, { source: "COMMERCIAL" }] }
+          : category === "DOMESTIC"
+            ? { customerType: "DOMESTIC" }
+            : {};
 
     const where: Prisma.LeadWhereInput = {
       ...(userId && { userId }),
       ...(status && { status }),
+      ...categoryWhere,
       ...(search && {
         OR: [
           { title: { contains: search, mode: "insensitive" } },
           { description: { contains: search, mode: "insensitive" } },
+          { businessName: { contains: search, mode: "insensitive" } },
+          { city: { contains: search, mode: "insensitive" } },
           { contact: { firstName: { contains: search, mode: "insensitive" } } },
+          { contact: { phone: { contains: search, mode: "insensitive" } } },
           { contact: { email: { contains: search, mode: "insensitive" } } },
         ],
       }),

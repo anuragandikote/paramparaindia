@@ -69,6 +69,7 @@ export default function Footer() {
             Company &amp; Support
           </h3>
           <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href="/become-a-dealer" className="hover:text-white">Become a Dealer</Link></li>
             <li><Link href="/videos" className="hover:text-white">Product Demonstrations</Link></li>
             <li><Link href="/faq" className="hover:text-white">Frequently Asked Questions</Link></li>
             <li><Link href="/contact" className="hover:text-white">Contact &amp; Bengaluru Showroom</Link></li>

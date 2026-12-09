@@ -8,6 +8,7 @@ export const enquiryService = {
     search?: string;
     userId?: string;
     status?: EnquiryStatus;
+    category?: "ALL" | "DEALER" | "COMMERCIAL" | "GENERAL";
   }) {
     return enquiryRepository.findMany(params);
   },
@@ -80,7 +81,9 @@ export const enquiryService = {
     company?: string;
     subject?: string;
     message: string;
+    type?: EnquiryType;
     source?: string;
+    metadata?: any;
   }) {
     return this.create({ ...data, source: data.source || "website" });
   },
