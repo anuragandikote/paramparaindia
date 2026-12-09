@@ -54,6 +54,17 @@ export interface AnalyticsDashboardProps {
     status: string;
     count: number;
   }>;
+  profitability?: {
+    revenueExclGst: number;
+    totalCogs: number;
+    grossProfit: number;
+    grossMarginPct: number;
+    totalOperatingExpenses: number;
+    netProfit: number;
+    inventoryValuation: number;
+    lowStockCount: number;
+    totalProcurementSpend: number;
+  };
 }
 
 function formatInrCompact(value: number) {
@@ -68,6 +79,7 @@ export function AnalyticsDashboard({
   topModels,
   salesByChannel,
   pipelineStages,
+  profitability,
 }: AnalyticsDashboardProps) {
   return (
     <div className="space-y-6 rounded-2xl border border-slate-800 bg-slate-950 p-5 text-slate-100 shadow-2xl md:p-7">
@@ -372,6 +384,78 @@ export function AnalyticsDashboard({
           </div>
         </div>
       </div>
+
+      {profitability && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-200">
+                Profitability, COGS &amp; Inventory Valuation
+              </h2>
+              <p className="text-xs text-slate-400">
+                Computed on ex-GST revenue minus moving-average COGS and operating expenses
+              </p>
+            </div>
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-mono font-semibold text-emerald-300">
+              Gross Margin: {profitability.grossMarginPct.toFixed(1)}%
+            </span>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Revenue (Ex-GST)
+              </p>
+              <p className="mt-1.5 font-mono text-2xl font-bold text-white">
+                {formatInrCompact(profitability.revenueExclGst)}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                COGS: {formatInrCompact(profitability.totalCogs)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Gross Profit
+              </p>
+              <p className="mt-1.5 font-mono text-2xl font-bold text-emerald-400">
+                {formatInrCompact(profitability.grossProfit)}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                OpEx: {formatInrCompact(profitability.totalOperatingExpenses)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Net Profit (Ex-GST)
+              </p>
+              <p
+                className={`mt-1.5 font-mono text-2xl font-bold ${
+                  profitability.netProfit >= 0 ? "text-cyan-300" : "text-rose-400"
+                }`}
+              >
+                {formatInrCompact(profitability.netProfit)}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Procurement: {formatInrCompact(profitability.totalProcurementSpend)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                Inventory Valuation
+              </p>
+              <p className="mt-1.5 font-mono text-2xl font-bold text-amber-300">
+                {formatInrCompact(profitability.inventoryValuation)}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Low-stock items:{" "}
+                <span className="font-semibold text-slate-200">
+                  {profitability.lowStockCount}
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -85,6 +85,7 @@ function formatInrDecimal(amount: number) {
 interface SavedInvoiceRecord {
   id: string;
   invoiceNumber: string;
+  status?: "POSTED" | "CANCELLED";
   invoiceDate: string;
   dueDate: string;
   billToName: string;
@@ -291,7 +292,9 @@ export function InvoiceGenerator() {
       const json = await res.json();
       if (!res.ok || !json.success) {
         if (!silent) {
-          toast.error(json.message || "Failed to save invoice to database");
+          toast.error(
+            json.error?.message || json.message || "Failed to save invoice to database"
+          );
         }
         return null;
       }
@@ -308,6 +311,16 @@ export function InvoiceGenerator() {
       await fetchSavedInvoices(historySearch);
       if (!silent) {
         toast.success(`Saved ${invoice.invoiceNumber} to database`);
+        const warnings = json.data?.stockWarnings as
+          | Array<{ model: string; balanceAfter: number }>
+          | undefined;
+        if (warnings && warnings.length > 0) {
+          toast.warning(
+            `Low/negative stock for ${warnings
+              .map((w) => `${w.model} (${w.balanceAfter} left)`)
+              .join(", ")}`
+          );
+        }
       }
       return json.data?.id || null;
     } catch {
@@ -363,6 +376,21 @@ export function InvoiceGenerator() {
       await fetchSavedInvoices(historySearch);
     } catch {
       toast.error("Network error while deleting invoice");
+    }
+  };
+
+  const handleCancelSavedInvoice = async (id: string, invoiceNumber: string) => {
+    try {
+      const res = await fetch(`/api/invoices/${id}/cancel`, { method: "POST" });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.error?.message || "Failed to cancel invoice");
+        return;
+      }
+      toast.success(`Cancelled ${invoiceNumber} and restored finished stock`);
+      await fetchSavedInvoices(historySearch);
+    } catch {
+      toast.error("Network error while cancelling invoice");
     }
   };
 
@@ -1142,6 +1170,22 @@ export function InvoiceGenerator() {
                           >
                             Load &amp; Preview
                           </Button>
+                          {rec.status === "CANCELLED" ? (
+                            <span className="rounded bg-destructive/10 px-2 py-1 text-[10px] font-semibold text-destructive">
+                              CANCELLED
+                            </span>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                handleCancelSavedInvoice(rec.id, rec.invoiceNumber)
+                              }
+                            >
+                              Cancel
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="ghost"

@@ -20,19 +20,31 @@ const ALL_STATUSES = [
 ] as const;
 
 export default async function AnalyticsPage() {
-  const [invoices, invoiceItems, enquiries, leads] = await Promise.all([
+  const [
+    invoices,
+    invoiceItems,
+    enquiries,
+    leads,
+    inventoryItems,
+    goodsReceipts,
+    operatingExpenses,
+  ] = await Promise.all([
     prisma.invoice.findMany({
+      where: { status: { not: "CANCELLED" } },
       select: {
         invoiceDate: true,
+        subtotalExclGst: true,
         totalAmount: true,
       },
       orderBy: { invoiceDate: "asc" },
     }),
     prisma.invoiceItem.findMany({
+      where: { invoice: { status: { not: "CANCELLED" } } },
       select: {
         model: true,
         quantity: true,
         lineTotal: true,
+        cogsAmount: true,
       },
     }),
     prisma.enquiry.findMany({
@@ -48,6 +60,22 @@ export default async function AnalyticsPage() {
         salesChannel: true,
         value: true,
       },
+    }),
+    prisma.inventoryItem.findMany({
+      where: { isActive: true },
+      select: {
+        reorderLevel: true,
+        balance: {
+          select: { quantityOnHand: true, totalValue: true },
+        },
+      },
+    }),
+    prisma.goodsReceipt.aggregate({
+      where: { status: "POSTED" },
+      _sum: { totalAmount: true },
+    }),
+    prisma.operatingExpense.aggregate({
+      _sum: { amountExclGst: true },
     }),
   ]);
 
@@ -131,6 +159,24 @@ export default async function AnalyticsPage() {
     count: statusMap.get(status) || 0,
   }));
 
+  const revenueExclGst = invoices.reduce((sum, inv) => sum + inv.subtotalExclGst, 0);
+  const totalCogs = invoiceItems.reduce(
+    (sum, item) => sum + Number(item.cogsAmount || 0),
+    0
+  );
+  const grossProfit = revenueExclGst - totalCogs;
+  const grossMarginPct = revenueExclGst > 0 ? (grossProfit / revenueExclGst) * 100 : 0;
+  const totalOperatingExpenses = Number(operatingExpenses._sum.amountExclGst || 0);
+  const netProfit = grossProfit - totalOperatingExpenses;
+  const inventoryValuation = inventoryItems.reduce(
+    (sum, it) => sum + Number(it.balance?.totalValue || 0),
+    0
+  );
+  const lowStockCount = inventoryItems.filter(
+    (it) => Number(it.balance?.quantityOnHand || 0) <= it.reorderLevel
+  ).length;
+  const totalProcurementSpend = Number(goodsReceipts._sum.totalAmount || 0);
+
   return (
     <AnalyticsDashboard
       kpis={{
@@ -143,6 +189,17 @@ export default async function AnalyticsPage() {
         conversionRate,
         wonLeadsCount: wonLeads.length,
         totalLeadsCount: leads.length,
+      }}
+      profitability={{
+        revenueExclGst,
+        totalCogs,
+        grossProfit,
+        grossMarginPct,
+        totalOperatingExpenses,
+        netProfit,
+        inventoryValuation,
+        lowStockCount,
+        totalProcurementSpend,
       }}
       monthlyRevenue={monthlyRevenue}
       topModels={topModels}

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
 export const INVOICES_BUCKET = "invoices";
+export const PROCUREMENT_PREFIX = "procurement";
 
 export function getSupabaseAdmin() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -3,7 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Users, Contact, FileText, BarChart3, Flame } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  Contact,
+  FileText,
+  BarChart3,
+  Flame,
+  Boxes,
+  Building2,
+  PackagePlus,
+  Hammer,
+  Receipt,
+  Wallet,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -14,6 +28,7 @@ const sidebarNavItems = [
     items: [
       { title: "Dashboard", href: "/admin", icon: LayoutDashboard },
       { title: "Analytics", href: "/admin/analytics", icon: BarChart3 },
+      { title: "Profitability", href: "/admin/profitability", icon: TrendingUp },
     ],
   },
   {
@@ -23,6 +38,18 @@ const sidebarNavItems = [
       { title: "Leads", href: "/admin/leads", icon: Users },
       { title: "Enquiries", href: "/admin/enquiries", icon: Users },
       { title: "Invoices", href: "/admin/invoices", icon: FileText },
+    ],
+  },
+  {
+    title: "Operations & Finance",
+    items: [
+      { title: "Inventory & BOM", href: "/admin/inventory", icon: Boxes },
+      { title: "Vendors", href: "/admin/vendors", icon: Building2 },
+      { title: "Purchase Bills", href: "/admin/purchase-bills", icon: FileText },
+      { title: "Vendor Payments", href: "/admin/vendor-payments", icon: Wallet },
+      { title: "Procurement", href: "/admin/procurement", icon: PackagePlus },
+      { title: "Assembly", href: "/admin/assembly", icon: Hammer },
+      { title: "Expenses", href: "/admin/expenses", icon: Receipt },
     ],
   },
 ];

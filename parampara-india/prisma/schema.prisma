@@ -26,8 +26,15 @@ model User {
   contacts   Contact[]
   leads      Lead[]
   enquiries  Enquiry[]
-  invoices   Invoice[]
-  auditLogs  AuditLog[]
+  invoices          Invoice[]
+  auditLogs         AuditLog[]
+  goodsReceipts     GoodsReceipt[]
+  purchaseBills     PurchaseBill[]
+  vendorPayments    VendorPayment[]
+  assemblyOrders    AssemblyOrder[]
+  stockMovements    StockMovement[]
+  operatingExpenses OperatingExpense[]
+  recurringExpenses RecurringExpense[]
 }
 
 model Account {
@@ -79,6 +86,7 @@ model Contact {
 
   leads     Lead[]
   enquiries Enquiry[]
+  invoices  Invoice[]
 
   @@index([userId])
   @@index([email])
@@ -205,10 +213,16 @@ enum Role {
 
 // ─── Invoices ───────────────────────────────────────
 
+enum InvoiceStatus {
+  POSTED
+  CANCELLED
+}
+
 model Invoice {
   id              String        @id @default(cuid())
   userId          String
   invoiceNumber   String        @unique
+  status          InvoiceStatus @default(POSTED)
   invoiceDate     String
   dueDate         String
   billToName      String
@@ -228,28 +242,36 @@ model Invoice {
   notes           String?
   pdfPath         String?
   pdfUploadedAt   DateTime?
+  contactId       String?
+  stockDeducted   Boolean       @default(false)
   items           InvoiceItem[]
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contact         Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([contactId])
   @@index([createdAt])
 }
 
 model InvoiceItem {
-  id           String  @id @default(cuid())
-  invoiceId    String
-  description  String
-  model        String
-  quantity     Int
-  rate         Float
-  taxableValue Float
-  gstAmount    Float
-  lineTotal    Float
-  invoice      Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  id              String         @id @default(cuid())
+  invoiceId       String
+  description     String
+  model           String
+  quantity        Int
+  rate            Float
+  taxableValue    Float
+  gstAmount       Float
+  lineTotal       Float
+  inventoryItemId String?
+  cogsAmount      Decimal?       @db.Decimal(12, 2)
+  invoice         Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
 
   @@index([invoiceId])
+  @@index([inventoryItemId])
 }
 
 model AuditLog {
@@ -267,4 +289,483 @@ model AuditLog {
   @@index([userId])
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+// ─── Inventory, Procurement & Assembly ──────────────
+
+enum InventoryItemType {
+  RAW_MATERIAL
+  SUB_ASSEMBLY
+  FINISHED_GOOD
+  PACKAGING
+  CONSUMABLE
+}
+
+enum StockMovementType {
+  OPENING_STOCK
+  PURCHASE_RECEIPT
+  ASSEMBLY_CONSUME
+  ASSEMBLY_OUTPUT
+  SALE_DEDUCTION
+  SALE_REVERSAL
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  DAMAGED
+  PURCHASE_RETURN
+  SUPPLIER_RETURN
+  PHYSICAL_VERIFICATION
+}
+
+enum StockReferenceType {
+  GOODS_RECEIPT
+  PURCHASE_BILL
+  ASSEMBLY_ORDER
+  INVOICE
+  MANUAL_ADJUSTMENT
+}
+
+enum GoodsReceiptStatus {
+  POSTED
+  CANCELLED
+}
+
+enum AssemblyOrderStatus {
+  DRAFT
+  COMPLETED
+  CANCELLED
+}
+
+enum ExpenseCategory {
+  FREIGHT_OUT
+  RENT
+  UTILITIES
+  MARKETING
+  JOB_WORK
+  SALARY
+  OTHER
+}
+
+enum PaymentStatus {
+  PAID
+  UNPAID
+}
+
+enum PurchaseBillStatus {
+  DRAFT
+  POSTED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  UPI
+  CASH
+  CHEQUE
+  CARD
+  OTHER
+}
+
+enum RecurrenceInterval {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  CUSTOM
+}
+
+model Vendor {
+  id            String   @id @default(cuid())
+  name          String
+  contactPerson String?
+  phone         String?
+  email         String?
+  gstin         String?
+  address       String?
+  city          String?
+  state         String   @default("Karnataka")
+  pincode       String?
+  paymentTerms  String?
+  notes         String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  preferredItems InventoryItem[]
+  goodsReceipts  GoodsReceipt[]
+  purchaseBills  PurchaseBill[]
+  payments          VendorPayment[]
+  expenses          OperatingExpense[]
+  recurringExpenses RecurringExpense[]
+
+  @@index([name])
+  @@index([isActive])
+}
+
+model InventoryCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items InventoryItem[]
+
+  @@index([isActive])
+}
+
+model InventoryItem {
+  id                  String            @id @default(cuid())
+  sku                 String            @unique
+  name                String
+  description         String?
+  categoryId          String?
+  type                InventoryItemType @default(RAW_MATERIAL)
+  unit                String            @default("pcs")
+  linkedModel         String?           @unique
+  compatibleModels    String[]
+  voltage             String?
+  wattage             String?
+  reorderLevel        Int               @default(0)
+  preferredVendorId   String?
+  defaultSellingPrice Decimal?          @db.Decimal(12, 2)
+  isActive            Boolean           @default(true)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  category             InventoryCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  preferredVendor      Vendor?               @relation(fields: [preferredVendorId], references: [id], onDelete: SetNull)
+  balance              InventoryBalance?
+  bomParents           BomLine[]             @relation("BomParent")
+  bomComponents        BomLine[]             @relation("BomComponent")
+  goodsReceiptItems    GoodsReceiptItem[]
+  purchaseBillItems    PurchaseBillItem[]
+  assemblyOrders       AssemblyOrder[]
+  assemblyConsumptions AssemblyConsumption[]
+  stockMovements       StockMovement[]
+  invoiceItems         InvoiceItem[]
+
+  @@index([type])
+  @@index([categoryId])
+  @@index([preferredVendorId])
+  @@index([isActive])
+}
+
+model InventoryBalance {
+  itemId         String        @id
+  quantityOnHand Decimal       @default(0) @db.Decimal(12, 3)
+  avgUnitCost    Decimal       @default(0) @db.Decimal(12, 4)
+  totalValue     Decimal       @default(0) @db.Decimal(14, 2)
+  updatedAt      DateTime      @updatedAt
+  item           InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
+
+model BomLine {
+  id               String        @id @default(cuid())
+  parentItemId     String
+  componentItemId  String
+  quantityRequired Decimal       @db.Decimal(10, 3)
+  wastagePercent   Decimal       @default(0) @db.Decimal(5, 2)
+  isOptional       Boolean       @default(false)
+  version          Int           @default(1)
+  effectiveDate    DateTime      @default(now())
+  isActive         Boolean       @default(true)
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  parentItem       InventoryItem @relation("BomParent", fields: [parentItemId], references: [id], onDelete: Cascade)
+  componentItem    InventoryItem @relation("BomComponent", fields: [componentItemId], references: [id], onDelete: Restrict)
+
+  @@unique([parentItemId, componentItemId, version])
+  @@index([parentItemId, isActive])
+  @@index([componentItemId])
+}
+
+model PurchaseBill {
+  id                        String             @id @default(cuid())
+  vendorId                  String
+  supplierInvoiceNumber     String
+  invoiceDate               String
+  dueDate                   String?
+  subtotalExclGst           Decimal            @db.Decimal(12, 2)
+  discountTotal             Decimal            @default(0) @db.Decimal(12, 2)
+  gstAmount                 Decimal            @default(0) @db.Decimal(12, 2)
+  freightAndAdditionalCosts Decimal            @default(0) @db.Decimal(12, 2)
+  billTotal                 Decimal            @db.Decimal(12, 2)
+  paidAmount                Decimal            @default(0) @db.Decimal(12, 2)
+  outstandingAmount         Decimal            @db.Decimal(12, 2)
+  status                    PurchaseBillStatus @default(POSTED)
+  documentPath              String?
+  documentUploadedAt        DateTime?
+  notes                     String?
+  createdById               String
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
+
+  vendor      Vendor                    @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  createdBy   User                      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  items       PurchaseBillItem[]
+  allocations VendorPaymentAllocation[]
+
+  @@unique([vendorId, supplierInvoiceNumber])
+  @@index([vendorId, status])
+  @@index([invoiceDate])
+  @@index([dueDate])
+}
+
+model PurchaseBillItem {
+  id              String        @id @default(cuid())
+  purchaseBillId  String
+  itemId          String
+  description     String?
+  quantity        Decimal       @db.Decimal(12, 3)
+  unitPrice       Decimal       @db.Decimal(12, 4)
+  discountAmount  Decimal       @default(0) @db.Decimal(12, 2)
+  gstRate         Decimal       @default(18) @db.Decimal(5, 2)
+  gstAmount       Decimal       @default(0) @db.Decimal(12, 2)
+  landedUnitCost  Decimal       @db.Decimal(12, 4)
+  lineTotal       Decimal       @db.Decimal(12, 2)
+
+  purchaseBill PurchaseBill  @relation(fields: [purchaseBillId], references: [id], onDelete: Cascade)
+  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseBillId])
+  @@index([itemId])
+}
+
+model VendorPayment {
+  id                String        @id @default(cuid())
+  vendorId          String
+  paymentDate       String
+  amount            Decimal       @db.Decimal(12, 2)
+  unallocatedAmount Decimal       @default(0) @db.Decimal(12, 2)
+  paymentMethod     PaymentMethod @default(BANK_TRANSFER)
+  referenceNumber   String?
+  notes             String?
+  createdById       String
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  vendor      Vendor                    @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  createdBy   User                      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  allocations VendorPaymentAllocation[]
+
+  @@index([vendorId, paymentDate])
+  @@index([referenceNumber])
+}
+
+model VendorPaymentAllocation {
+  id              String   @id @default(cuid())
+  vendorPaymentId String
+  purchaseBillId  String
+  allocatedAmount Decimal  @db.Decimal(12, 2)
+  createdAt       DateTime @default(now())
+
+  vendorPayment VendorPayment @relation(fields: [vendorPaymentId], references: [id], onDelete: Cascade)
+  purchaseBill  PurchaseBill  @relation(fields: [purchaseBillId], references: [id], onDelete: Restrict)
+
+  @@unique([vendorPaymentId, purchaseBillId])
+  @@index([purchaseBillId])
+}
+
+model GoodsReceipt {
+  id                       String             @id @default(cuid())
+  grnNumber                String             @unique
+  vendorId                 String
+  receivedDate             String
+  vendorInvoiceNumber      String?
+  vendorBillPath           String?
+  subtotalExclGst          Decimal            @db.Decimal(12, 2)
+  gstAmount                Decimal            @default(0) @db.Decimal(12, 2)
+  shippingAndOtherCharges  Decimal            @default(0) @db.Decimal(12, 2)
+  totalAmount              Decimal            @db.Decimal(12, 2)
+  status                   GoodsReceiptStatus @default(POSTED)
+  notes                    String?
+  createdById              String
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+
+  vendor    Vendor             @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  createdBy User               @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  items     GoodsReceiptItem[]
+
+  @@index([vendorId])
+  @@index([receivedDate])
+  @@index([createdAt])
+}
+
+model GoodsReceiptItem {
+  id              String        @id @default(cuid())
+  goodsReceiptId  String
+  itemId          String
+  quantity        Decimal       @db.Decimal(12, 3)
+  unitCostExclGst Decimal       @db.Decimal(12, 4)
+  gstRate         Decimal       @default(18) @db.Decimal(5, 2)
+  gstAmount       Decimal       @default(0) @db.Decimal(12, 2)
+  landedUnitCost  Decimal       @db.Decimal(12, 4)
+  lineTotal       Decimal       @db.Decimal(12, 2)
+
+  goodsReceipt GoodsReceipt  @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([goodsReceiptId])
+  @@index([itemId])
+}
+
+model AssemblyOrder {
+  id                 String              @id @default(cuid())
+  orderNumber        String              @unique
+  finishedItemId     String
+  bomVersion         Int                 @default(1)
+  quantityPlanned    Int
+  quantityCompleted  Int                 @default(0)
+  status             AssemblyOrderStatus @default(DRAFT)
+  assemblyDate       String
+  laborCost              Decimal             @default(0) @db.Decimal(12, 2)
+  overheadCost           Decimal             @default(0) @db.Decimal(12, 2)
+  totalComponentCost     Decimal             @default(0) @db.Decimal(12, 2)
+  totalManufacturingCost Decimal             @default(0) @db.Decimal(12, 2)
+  totalUnitCost          Decimal             @default(0) @db.Decimal(12, 4)
+  notes              String?
+  createdById        String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  finishedItem InventoryItem         @relation(fields: [finishedItemId], references: [id], onDelete: Restrict)
+  createdBy    User                  @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  consumptions AssemblyConsumption[]
+
+  @@index([finishedItemId])
+  @@index([status])
+  @@index([assemblyDate])
+}
+
+model AssemblyConsumption {
+  id               String        @id @default(cuid())
+  assemblyOrderId  String
+  componentItemId  String
+  quantityConsumed Decimal       @db.Decimal(12, 3)
+  unitCostSnapshot Decimal       @db.Decimal(12, 4)
+  totalCost        Decimal       @db.Decimal(12, 2)
+
+  assemblyOrder AssemblyOrder @relation(fields: [assemblyOrderId], references: [id], onDelete: Cascade)
+  componentItem InventoryItem @relation(fields: [componentItemId], references: [id], onDelete: Restrict)
+
+  @@index([assemblyOrderId])
+  @@index([componentItemId])
+}
+
+model StockMovement {
+  id                 String             @id @default(cuid())
+  itemId             String
+  movementType       StockMovementType
+  quantityDelta      Decimal            @db.Decimal(12, 3)
+  unitCost           Decimal            @db.Decimal(12, 4)
+  totalCost          Decimal            @db.Decimal(12, 2)
+  balanceQtyAfter    Decimal            @db.Decimal(12, 3)
+  referenceType      StockReferenceType
+  referenceId        String
+  idempotencyKey     String?            @unique
+  reversedMovementId String?            @unique
+  notes              String?
+  createdById        String
+  createdAt          DateTime           @default(now())
+
+  item             InventoryItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  createdBy        User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  reversedMovement StockMovement? @relation("MovementReversal", fields: [reversedMovementId], references: [id], onDelete: SetNull)
+  reversalOf       StockMovement? @relation("MovementReversal")
+
+  @@index([itemId, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+model ExpenseCategoryConfig {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  expenses          OperatingExpense[]
+  recurringExpenses RecurringExpense[]
+
+  @@index([isActive])
+}
+
+model RecurringExpense {
+  id                 String             @id @default(cuid())
+  name               String
+  categoryId         String?
+  description        String
+  amountExclGst      Decimal            @db.Decimal(12, 2)
+  gstAmount          Decimal            @default(0) @db.Decimal(12, 2)
+  totalAmount        Decimal            @db.Decimal(12, 2)
+  vendorId           String?
+  payeeName          String?
+  frequency          RecurrenceInterval @default(MONTHLY)
+  customIntervalDays Int?
+  startDate          String
+  nextDueDate        String
+  endDate            String?
+  isActive           Boolean            @default(true)
+  autoGenerate       Boolean            @default(true)
+  notes              String?
+  createdById        String
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  categoryConfig    ExpenseCategoryConfig? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  vendor            Vendor?                @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  createdBy         User                   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  generatedExpenses OperatingExpense[]
+
+  @@index([isActive, autoGenerate, nextDueDate])
+  @@index([categoryId])
+  @@index([vendorId])
+}
+
+model OperatingExpense {
+  id                 String             @id @default(cuid())
+  expenseDate        String
+  category           ExpenseCategory    @default(OTHER)
+  categoryId         String?
+  vendorId           String?
+  payeeName          String?
+  description        String
+  amountExclGst      Decimal            @db.Decimal(12, 2)
+  gstAmount          Decimal            @default(0) @db.Decimal(12, 2)
+  totalAmount        Decimal            @db.Decimal(12, 2)
+  paymentStatus      PaymentStatus      @default(PAID)
+  paymentMethod      PaymentMethod      @default(BANK_TRANSFER)
+  paymentReference   String?
+  paidDate           String?
+  receiptPath        String?
+  recurringExpenseId String?
+  occurrenceKey      String?            @unique
+  isRecurring        Boolean            @default(false)
+  recurrenceInterval RecurrenceInterval @default(NONE)
+  nextDueDate        String?
+  notes              String?
+  createdById        String
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  categoryConfig   ExpenseCategoryConfig? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  vendor           Vendor?                @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  recurringExpense RecurringExpense?      @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+  createdBy        User                   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([expenseDate])
+  @@index([category])
+  @@index([categoryId])
+  @@index([vendorId])
+  @@index([paymentStatus])
 }

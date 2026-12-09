@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireCrmSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ErrorResponse, SuccessResponse } from "@/lib/api-response";
-import { handleApiError } from "@/lib/error-handler";
+import { AppError, handleApiError } from "@/lib/error-handler";
+import { syncInvoiceStock } from "@/lib/inventory/invoice-sync";
 
 const invoiceSchema = z.object({
   invoiceNumber: z.string().min(1, "Invoice number is required"),
@@ -26,6 +27,7 @@ const invoiceSchema = z.object({
         model: z.string().default(""),
         quantity: z.number().int().min(1),
         rate: z.number().min(0),
+        inventoryItemId: z.string().optional().nullable(),
       })
     )
     .min(1, "At least one line item is required"),
@@ -119,6 +121,7 @@ export async function POST(request: NextRequest) {
         taxableValue,
         gstAmount,
         lineTotal,
+        inventoryItemId: item.inventoryItemId || null,
       };
     });
 
@@ -128,68 +131,79 @@ export async function POST(request: NextRequest) {
     const sgst = isKarnataka ? totalTax / 2 : 0;
     const igst = isKarnataka ? 0 : totalTax;
 
-    const existing = await prisma.invoice.findUnique({
-      where: { invoiceNumber: data.invoiceNumber },
-      select: { id: true },
+    const { saved, warnings, isEdit } = await prisma.$transaction(async (tx) => {
+      const existing = await tx.invoice.findUnique({
+        where: { invoiceNumber: data.invoiceNumber },
+        select: { id: true, status: true, stockDeducted: true },
+      });
+
+      if (existing?.status === "CANCELLED") {
+        throw new AppError("Cancelled invoices cannot be edited", 409);
+      }
+
+      const baseInvoiceData = {
+        invoiceDate: data.invoiceDate,
+        dueDate: data.dueDate,
+        billToName: data.billTo.name || "Customer",
+        billToAddress: data.billTo.address || null,
+        billToEmail: data.billTo.email || null,
+        billToPhone: data.billTo.phone || null,
+        billToGst: data.billTo.gstNumber || null,
+        billToPincode: data.billTo.pincode || null,
+        billToCity: data.billTo.city || null,
+        billToState: data.billTo.state || "Karnataka",
+        isKarnataka,
+        subtotalExclGst,
+        cgst,
+        sgst,
+        igst,
+        totalAmount,
+        notes: data.notes || null,
+      };
+
+      const invoiceRecord = existing
+        ? await tx.invoice.update({
+            where: { id: existing.id },
+            data: baseInvoiceData,
+            select: { id: true, invoiceNumber: true },
+          })
+        : await tx.invoice.create({
+            data: {
+              ...baseInvoiceData,
+              userId: session.user.id,
+              invoiceNumber: data.invoiceNumber,
+            },
+            select: { id: true, invoiceNumber: true },
+          });
+
+      const sync = await syncInvoiceStock(tx, {
+        invoiceId: invoiceRecord.id,
+        invoiceNumber: invoiceRecord.invoiceNumber,
+        userId: session.user.id,
+        lineItems: resolvedItems,
+        isEdit: Boolean(existing),
+        wasStockDeducted: existing?.stockDeducted ?? false,
+      });
+
+      const updated = await tx.invoice.update({
+        where: { id: invoiceRecord.id },
+        data: {
+          stockDeducted: sync.stockDeducted,
+          items: {
+            deleteMany: {},
+            create: sync.enrichedItems,
+          },
+        },
+        include: { items: true },
+      });
+
+      return { saved: updated, warnings: sync.warnings, isEdit: Boolean(existing) };
     });
 
-    const saved = existing
-      ? await prisma.invoice.update({
-          where: { id: existing.id },
-          data: {
-            invoiceDate: data.invoiceDate,
-            dueDate: data.dueDate,
-            billToName: data.billTo.name || "Customer",
-            billToAddress: data.billTo.address || null,
-            billToEmail: data.billTo.email || null,
-            billToPhone: data.billTo.phone || null,
-            billToGst: data.billTo.gstNumber || null,
-            billToPincode: data.billTo.pincode || null,
-            billToCity: data.billTo.city || null,
-            billToState: data.billTo.state || "Karnataka",
-            isKarnataka,
-            subtotalExclGst,
-            cgst,
-            sgst,
-            igst,
-            totalAmount,
-            notes: data.notes || null,
-            items: {
-              deleteMany: {},
-              create: resolvedItems,
-            },
-          },
-          include: { items: true },
-        })
-      : await prisma.invoice.create({
-          data: {
-            userId: session.user.id,
-            invoiceNumber: data.invoiceNumber,
-            invoiceDate: data.invoiceDate,
-            dueDate: data.dueDate,
-            billToName: data.billTo.name || "Customer",
-            billToAddress: data.billTo.address || null,
-            billToEmail: data.billTo.email || null,
-            billToPhone: data.billTo.phone || null,
-            billToGst: data.billTo.gstNumber || null,
-            billToPincode: data.billTo.pincode || null,
-            billToCity: data.billTo.city || null,
-            billToState: data.billTo.state || "Karnataka",
-            isKarnataka,
-            subtotalExclGst,
-            cgst,
-            sgst,
-            igst,
-            totalAmount,
-            notes: data.notes || null,
-            items: {
-              create: resolvedItems,
-            },
-          },
-          include: { items: true },
-        });
-
-    return SuccessResponse({ data: saved, status: existing ? 200 : 201 });
+    return SuccessResponse({
+      data: { ...saved, stockWarnings: warnings },
+      status: isEdit ? 200 : 201,
+    });
   } catch (error) {
     return handleApiError(error);
   }
